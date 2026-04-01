@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "shrike"
+version = "1.0.0"
+description = "Hunt What Hides in the Packets — Network forensics for the encrypted traffic era"
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.11"
+authors = [{name = "Mac Calarco"}]
+
+dependencies = [
+    "scapy>=2.5.0",
+    "dpkt>=1.9.8",
+    "click>=8.1.7",
+    "jinja2>=3.1.4",
+    "numpy>=1.26.0",
+    "scikit-learn>=1.4.0",
+    "networkx>=3.2.0",
+    "geoip2>=4.8.0",
+]
+
+[project.optional-dependencies]
+ml = ["transformers>=4.39.0", "torch>=2.2.0"]
+full = ["transformers>=4.39.0", "torch>=2.2.0", "hdbscan>=0.8.33", "certstream>=1.10", "pyshark>=0.6.0"]
+
+[project.scripts]
+shrike = "shrike.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["shrike*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
