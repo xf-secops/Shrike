@@ -1,3 +1,4 @@
+# Python
 __pycache__/
 *.pyc
 *.pyo
@@ -6,17 +7,59 @@ dist/
 build/
 .eggs/
 *.egg
+
+# Virtual environments
 .venv/
 venv/
 env/
+
+# Environment / secrets
 .env
 *.db
 *.sqlite3
+
+# Data files
 *.mmdb
 *.pkl
-.DS_Store
-.idea/
-.vscode/
 *.pcap
 *.pcapng
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Node (if any frontend tooling)
 node_modules/
+
+# Test / cache
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Claude Code local config
+.claude/
+
+# Development artifacts — prototypes, sprints, old UI iterations
+# (all migrated into shrike/ package)
+Pzer0/
+sprints/
+ui/
+Logo/
+
+# Old standalone files
+netwatch_report.html
+netwatch_v5.html
+additional-dashboard-features.md
+
+# Working docs (research & old plans already embedded in code)
+docs/Plans/
+docs/Research/
+docs/NETWATCH_ROADMAP.md
+docs/shrike-README.md
+docs/superpowers/
