@@ -11,7 +11,7 @@
 
 Shrike is a Python network forensics tool that detects threats in PCAP files without reading encrypted payloads. It uses behavioral analysis, flow statistics, and timing patterns to identify C2 beaconing, port scans, data exfiltration, DNS tunneling, lateral movement, and more — mapping every finding to MITRE ATT&CK.
 
-Named after the [shrike](https://en.wikipedia.org/wiki/Shrike) — a predatory bird that impales its prey on thorns. Shrike impales threats on evidence.
+*Impales threats on evidence.*
 
 ---
 

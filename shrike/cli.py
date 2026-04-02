@@ -1,4 +1,4 @@
-"""Shrike CLI — Hunt What Hides in the Packets."""
+"""Shrike CLI — Impales Threats on Evidence."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from shrike import __version__
 @click.version_option(__version__, prog_name="shrike")
 @click.option("-v", "--verbose", is_flag=True, help="Enable debug logging")
 def main(verbose: bool):
-    """Shrike — Network forensics for the encrypted traffic era."""
+    """Shrike — Impales Threats on Evidence."""
     level = logging.DEBUG if verbose else logging.WARNING
     logging.basicConfig(
         level=level,
