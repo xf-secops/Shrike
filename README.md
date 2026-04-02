@@ -238,7 +238,7 @@ class MyDetector(BaseDetector):
 
 ## Author
 
-**Mac Calarco** — Security Developer
+**Fevra** — Security Developer
 
 [![GitHub](https://img.shields.io/badge/GitHub-fevra--dev-black?style=flat-square&logo=github)](https://github.com/fevra-dev)
 [![Portfolio](https://img.shields.io/badge/Portfolio-fevra.dev-orange?style=flat-square)](https://fevra.dev)
