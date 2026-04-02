@@ -95,13 +95,13 @@ IPV6_MCAST_PREFIX = "ff"
 
 # Sigma rules
 SIGMA_ROGUE_RA = """title: Rogue IPv6 Router Advertisement — mitm6 / DHCPv6 Attack
-id: netwatch-T1557.001-rogue-ra
+id: shrike-T1557.001-rogue-ra
 status: experimental
 description: >
   ICMPv6 Router Advertisement from a MAC address not in the known-router allowlist.
   Used by mitm6 and Responder --ipv6 to become the default router for all IPv6 hosts.
   Enables full man-in-the-middle on the network segment.
-author: Netwatch / fevra.dev
+author: Shrike / fevra.dev
 date: 2026/03/29
 logsource:
   category: network
@@ -122,12 +122,12 @@ tags:
 """
 
 SIGMA_NEIGHBOR_POISON = """title: IPv6 Neighbor Cache Poisoning — Unsolicited NA Override
-id: netwatch-T1557-ipv6-na-poison
+id: shrike-T1557-ipv6-na-poison
 status: experimental
 description: >
   Unsolicited Neighbor Advertisement with Override flag set, without a preceding
   Neighbor Solicitation. IPv6 equivalent of ARP cache poisoning.
-author: Netwatch / fevra.dev
+author: Shrike / fevra.dev
 date: 2026/03/29
 logsource:
   category: network

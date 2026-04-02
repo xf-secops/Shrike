@@ -1,0 +1,1100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>NETWATCH v4 — Hunt What Hides in the Packets</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Work+Sans:wght@300;400;500;600&display=swap');
+:root{
+  --bg:#0A0907;--bgL:#100E0B;--bgM:#161310;--bgH:#201C18;--bgE:#2C2720;--bgF:#3A3530;
+  --tx:#D4CCBC;--txD:#9C9488;--txF:#5A5450;--bd:#4A4540;--bdD:#2A2520;
+  --acc:#D4861A;--ok:#3A6B1C;--okT:#5DA030;
+  --er:#BF1B1B;--erT:#E04040;--wn:#C94018;--wnT:#E06030;
+  --font:'Work Sans',system-ui,sans-serif;--mono:'IBM Plex Mono','Courier New',monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html{background:var(--bg);color:var(--tx);font-family:var(--font);font-size:13px;}
+body{min-height:100vh;}
+.header{background:var(--bgL);border-bottom:1px solid var(--bd);padding:18px 28px 14px;position:sticky;top:0;z-index:100;}
+.header-top{display:flex;align-items:center;gap:14px;margin-bottom:10px;flex-wrap:wrap;}
+.logo-mark{width:26px;height:26px;border:2px solid var(--acc);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.logo-dot{width:8px;height:8px;background:var(--acc);}
+.logo-text{font-size:15px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;}
+.logo-tag{font-size:10px;color:var(--txF);letter-spacing:.05em;font-style:italic;margin-top:1px;}
+.header-meta{margin-left:auto;font-family:var(--mono);font-size:9px;color:var(--txF);text-align:right;line-height:1.7;}
+.sev-pills{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+.sev-pill{padding:2px 9px;font-size:9px;letter-spacing:.1em;font-weight:700;text-transform:uppercase;font-family:var(--mono);border:1px solid;flex-shrink:0;}
+.sev-pill.cr{border-color:var(--er);color:var(--erT);background:rgba(191,27,27,.1);}
+.sev-pill.hi{border-color:var(--wn);color:var(--wnT);background:rgba(201,64,24,.1);}
+.sev-pill.me{border-color:var(--acc);color:var(--acc);background:rgba(212,134,26,.1);}
+.sev-pill.lo{border-color:var(--ok);color:var(--okT);background:rgba(58,107,28,.1);}
+.tab-bar{display:flex;background:var(--bgL);border-bottom:1px solid var(--bdD);overflow-x:auto;}
+.tab-bar::-webkit-scrollbar{height:2px;}
+.tab-bar::-webkit-scrollbar-thumb{background:var(--bd);}
+.tab-btn{padding:11px 18px;cursor:pointer;border:none;background:transparent;color:var(--txF);font-family:var(--font);font-size:10px;letter-spacing:.1em;text-transform:uppercase;font-weight:500;white-space:nowrap;border-bottom:2px solid transparent;transition:color .15s,border-color .15s;}
+.tab-btn:hover{color:var(--txD);}
+.tab-btn.active{color:var(--tx);border-bottom-color:var(--acc);}
+.tab-badge{font-family:var(--mono);font-size:8px;color:var(--erT);margin-left:4px;}
+.content{padding:22px 28px;max-width:1160px;margin:0 auto;}
+.tab-panel{display:none;}
+.tab-panel.active{display:block;}
+.card{background:var(--bgM);border:1px solid var(--bdD);padding:17px 20px;margin-bottom:12px;}
+.card-alt{background:var(--bgH);border:1px solid var(--bd);padding:17px 20px;margin-bottom:12px;}
+.section-title{font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--txF);font-weight:500;font-family:var(--mono);margin-bottom:12px;padding-bottom:7px;border-bottom:1px solid var(--bdD);}
+.label{font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--txF);font-weight:500;margin-bottom:3px;font-family:var(--mono);}
+.value-lg{font-size:26px;font-weight:600;line-height:1.1;}
+.metric-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:12px;}
+@media(max-width:700px){.metric-grid{grid-template-columns:repeat(2,1fr);}}
+.badge{display:inline-block;padding:1px 8px;font-size:9px;letter-spacing:.1em;font-weight:700;text-transform:uppercase;font-family:var(--mono);border:1px solid;flex-shrink:0;}
+.badge.cr{border-color:var(--er);color:var(--erT);background:rgba(191,27,27,.09);}
+.badge.hi{border-color:var(--wn);color:var(--wnT);background:rgba(201,64,24,.09);}
+.badge.me{border-color:var(--acc);color:var(--acc);background:rgba(212,134,26,.09);}
+.badge.lo{border-color:var(--ok);color:var(--okT);background:rgba(58,107,28,.09);}
+.tag{display:inline-block;padding:1px 7px;font-size:9px;letter-spacing:.08em;font-weight:700;text-transform:uppercase;font-family:var(--mono);border:1px solid var(--bd);color:var(--txD);}
+.tag.hot{border-color:var(--acc);color:var(--acc);}
+.tag.danger{border-color:var(--er);color:var(--erT);}
+.tag.warn{border-color:var(--wn);color:var(--wnT);}
+.tbl{width:100%;border-collapse:collapse;}
+.tbl th{padding:9px 13px;font-size:9px;letter-spacing:.09em;text-transform:uppercase;color:var(--txF);font-weight:500;text-align:left;font-family:var(--mono);border-bottom:1px solid var(--bdD);background:var(--bgH);}
+.tbl td{padding:10px 13px;border-bottom:1px solid var(--bdD);vertical-align:middle;}
+.tbl tr:last-child td{border-bottom:none;}
+.tbl tr.r-even td{background:var(--bgM);}
+.tbl tr.r-odd td{background:var(--bgL);}
+.tbl tr.r-danger td{background:rgba(191,27,27,.06);}
+.tbl tr.r-warn td{background:rgba(201,64,24,.06);}
+.tbl tr.flagged-cr{border-left:2px solid var(--er);}
+.tbl tr.flagged-hi{border-left:2px solid var(--wn);}
+.mono{font-family:var(--mono);}
+.finding{border:1px solid var(--bdD);margin-bottom:6px;cursor:pointer;transition:border-color .15s;}
+.finding:hover{border-color:var(--bd);}
+.finding.open.cr{border-color:var(--er);background:rgba(191,27,27,.06);}
+.finding.open.hi{border-color:var(--wn);background:rgba(201,64,24,.06);}
+.finding.open.me{border-color:var(--acc);background:rgba(212,134,26,.06);}
+.finding-header{display:flex;align-items:center;gap:9px;padding:12px 14px;flex-wrap:wrap;}
+.finding-title{font-weight:500;color:var(--tx);font-size:12px;flex:1;min-width:120px;}
+.finding-body{display:none;border-top:1px solid var(--bdD);padding:15px 17px;}
+.finding.open .finding-body{display:block;}
+.finding-desc{font-size:12px;color:var(--txD);line-height:1.75;margin-bottom:14px;}
+.ev-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:7px;}
+.ev-cell{background:var(--bgH);padding:9px 11px;border:1px solid var(--bdD);}
+.sev-bar{display:flex;height:7px;gap:2px;margin-bottom:14px;}
+.mitre-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:7px;}
+.mitre-cell{border:1px solid var(--bdD);padding:9px 11px;}
+.mitre-cell.hit2{border-color:var(--er);background:rgba(191,27,27,.08);}
+.mitre-cell.hit1{border-color:var(--wn);background:rgba(201,64,24,.06);}
+.mitre-id{font-family:var(--mono);font-size:9px;color:var(--txF);margin-bottom:2px;}
+.mitre-name{font-size:11px;color:var(--tx);line-height:1.35;}
+.mitre-tac{font-size:9px;color:var(--txF);margin-top:2px;}
+.mitre-cnt{font-size:9px;font-weight:700;margin-top:5px;}
+.mitre-cell.hit2 .mitre-id,.mitre-cell.hit1 .mitre-id{color:var(--wnT);}
+.mitre-cell.hit2 .mitre-cnt{color:var(--erT);}
+.mitre-cell.hit1 .mitre-cnt{color:var(--wnT);}
+.filter-bar{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;align-items:center;}
+.filter-btn{padding:3px 11px;font-size:9px;letter-spacing:.1em;text-transform:uppercase;font-family:var(--mono);font-weight:500;border:1px solid var(--bd);background:transparent;color:var(--txD);cursor:pointer;transition:all .15s;}
+.filter-btn:hover,.filter-btn.active{border-color:var(--acc);color:var(--acc);background:rgba(212,134,26,.08);}
+.filter-btn.active.cr{border-color:var(--er);color:var(--erT);background:rgba(191,27,27,.08);}
+.filter-btn.active.hi{border-color:var(--wn);color:var(--wnT);background:rgba(201,64,24,.08);}
+.search-input{background:var(--bgM);border:1px solid var(--bd);color:var(--tx);font-family:var(--mono);font-size:11px;padding:5px 11px;outline:none;min-width:180px;max-width:280px;flex:1;}
+.search-input::placeholder{color:var(--txF);}
+.search-input:focus{border-color:var(--acc);}
+.export-btn{padding:4px 13px;font-size:9px;letter-spacing:.1em;text-transform:uppercase;font-family:var(--mono);font-weight:500;border:1px solid var(--bd);background:transparent;color:var(--txD);cursor:pointer;transition:all .15s;}
+.export-btn:hover{border-color:var(--acc);color:var(--acc);}
+.chain{display:flex;align-items:flex-start;gap:0;overflow-x:auto;padding:4px 0 10px;}
+.chain-node{flex-shrink:0;width:148px;}
+.chain-box{border:1px solid var(--bdD);padding:10px 12px;background:var(--bgH);}
+.chain-box.cr{border-color:var(--er);background:rgba(191,27,27,.07);}
+.chain-box.hi{border-color:var(--wn);background:rgba(201,64,24,.06);}
+.chain-box.me{border-color:var(--acc);background:rgba(212,134,26,.05);}
+.chain-phase{font-size:8px;letter-spacing:.1em;text-transform:uppercase;font-family:var(--mono);color:var(--txF);margin-bottom:4px;}
+.chain-title{font-size:11px;font-weight:500;line-height:1.3;margin-bottom:4px;}
+.chain-id{font-family:var(--mono);font-size:9px;color:var(--acc);}
+.chain-arrow{display:flex;align-items:flex-start;padding-top:20px;color:var(--bd);font-size:16px;flex-shrink:0;width:22px;justify-content:center;}
+.proto-row{margin-bottom:11px;}
+.proto-label{display:flex;justify-content:space-between;margin-bottom:4px;}
+.proto-track{height:5px;background:var(--bdD);}
+.proto-fill{height:100%;}
+/* ── WORLD MAP ── */
+#mapContainer{width:100%;height:500px;background:var(--bgM);border:1px solid var(--bdD);position:relative;overflow:hidden;}
+.map-legend{position:absolute;top:14px;right:14px;display:flex;flex-direction:column;gap:5px;}
+.map-legend-item{display:flex;align-items:center;gap:7px;font-size:10px;color:var(--txD);}
+.map-legend-dot{width:8px;height:8px;flex-shrink:0;}
+.map-tooltip{position:absolute;background:var(--bgH);border:1px solid var(--bd);padding:10px 13px;font-size:11px;pointer-events:none;display:none;z-index:10;min-width:160px;}
+.map-stats{display:flex;gap:24px;flex-wrap:wrap;margin-bottom:12px;}
+.map-stat{background:var(--bgM);border:1px solid var(--bdD);padding:10px 14px;flex:1;min-width:100px;}
+/* ── TIMELINE ── */
+.timeline{position:relative;padding-left:32px;}
+.timeline::before{content:'';position:absolute;left:10px;top:0;bottom:0;width:1px;background:var(--bdD);}
+.tl-item{position:relative;margin-bottom:14px;}
+.tl-dot{position:absolute;left:-26px;top:4px;width:9px;height:9px;border:1px solid;flex-shrink:0;}
+.tl-dot.cr{background:var(--er);border-color:var(--erT);}
+.tl-dot.hi{background:var(--wn);border-color:var(--wnT);}
+.tl-dot.me{background:var(--acc);border-color:var(--acc);}
+.tl-dot.info{background:var(--bgF);border-color:var(--bd);}
+.tl-time{font-family:var(--mono);font-size:9px;color:var(--txF);margin-bottom:3px;}
+.tl-card{border:1px solid var(--bdD);padding:10px 13px;background:var(--bgM);}
+.tl-card.cr{border-left:2px solid var(--er);}
+.tl-card.hi{border-left:2px solid var(--wn);}
+.tl-card.me{border-left:2px solid var(--acc);}
+.tl-title{font-weight:500;font-size:12px;margin-bottom:3px;}
+.tl-detail{font-size:11px;color:var(--txD);font-family:var(--mono);}
+.tl-tags{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;}
+/* ── AI SUMMARY ── */
+.ai-panel{background:var(--bgM);border:1px solid var(--bdD);padding:20px;margin-bottom:12px;}
+.ai-header{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap;}
+.ai-badge{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border:1px solid var(--acc);color:var(--acc);font-family:var(--mono);font-size:9px;letter-spacing:.1em;font-weight:700;text-transform:uppercase;}
+.ai-dot{width:6px;height:6px;background:var(--acc);border-radius:50%;animation:pulse 1.5s infinite;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.3;}}
+.ai-dot.idle{animation:none;background:var(--txF);}
+.ai-output{font-size:12px;color:var(--txD);line-height:1.8;min-height:80px;}
+.ai-output.loading{color:var(--txF);font-style:italic;}
+.ai-btn{padding:6px 16px;font-size:10px;letter-spacing:.1em;text-transform:uppercase;font-family:var(--mono);font-weight:500;border:1px solid var(--acc);background:transparent;color:var(--acc);cursor:pointer;transition:all .15s;}
+.ai-btn:hover{background:rgba(212,134,26,.1);}
+.ai-btn:disabled{border-color:var(--bd);color:var(--txF);cursor:not-allowed;}
+/* ── GRAPH ── */
+#graphContainer{width:100%;height:500px;background:var(--bgM);border:1px solid var(--bdD);position:relative;overflow:hidden;}
+#graphSvg{width:100%;height:100%;}
+.graph-legend{position:absolute;bottom:14px;left:16px;display:flex;flex-direction:column;gap:5px;}
+.legend-item{display:flex;align-items:center;gap:7px;font-size:10px;color:var(--txD);}
+.legend-dot{width:9px;height:9px;flex-shrink:0;}
+.graph-tooltip{position:absolute;background:var(--bgH);border:1px solid var(--bd);padding:10px 13px;font-size:11px;pointer-events:none;display:none;max-width:220px;z-index:10;}
+.graph-controls{position:absolute;top:12px;right:12px;display:flex;gap:6px;}
+.graph-btn{padding:4px 10px;font-size:9px;letter-spacing:.08em;text-transform:uppercase;font-family:var(--mono);border:1px solid var(--bd);background:var(--bgH);color:var(--txD);cursor:pointer;}
+.graph-btn:hover{border-color:var(--acc);color:var(--acc);}
+.footer{padding:11px 28px;border-top:1px solid var(--bdD);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;}
+.footer span{font-family:var(--mono);font-size:9px;color:var(--txF);}
+::-webkit-scrollbar{width:4px;height:4px;}
+::-webkit-scrollbar-thumb{background:var(--bd);}
+::-webkit-scrollbar-track{background:var(--bgL);}
+/* ── CVE INTELLIGENCE ── */
+.cve-sync-bar{display:flex;align-items:center;gap:12px;padding:12px 16px;background:var(--bgH);border:1px solid var(--bd);margin-bottom:14px;flex-wrap:wrap;}
+.sync-source{display:flex;align-items:center;gap:7px;font-family:var(--mono);font-size:10px;}
+.sync-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+.sync-dot.live{background:var(--okT);box-shadow:0 0 4px var(--okT);}
+.sync-dot.idle{background:var(--txF);}
+.cve-card{border:1px solid var(--bdD);margin-bottom:8px;transition:border-color .15s;}
+.cve-card:hover{border-color:var(--bd);}
+.cve-card.kev{border-left:3px solid var(--er);}
+.cve-card.high{border-left:3px solid var(--wn);}
+.cve-card.medium{border-left:3px solid var(--acc);}
+.cve-header{display:flex;align-items:center;gap:10px;padding:12px 14px;flex-wrap:wrap;cursor:pointer;}
+.cve-id{font-family:var(--mono);font-size:11px;font-weight:500;color:var(--tx);flex-shrink:0;}
+.cve-title{font-size:12px;color:var(--txD);flex:1;min-width:160px;}
+.cve-cvss{font-family:var(--mono);font-size:11px;font-weight:700;flex-shrink:0;}
+.cve-cvss.cr{color:var(--erT);}
+.cve-cvss.hi{color:var(--wnT);}
+.cve-cvss.me{color:var(--acc);}
+.cve-body{display:none;border-top:1px solid var(--bdD);padding:14px 16px;}
+.cve-card.open .cve-body{display:block;}
+.kev-badge{display:inline-flex;align-items:center;gap:4px;padding:1px 8px;border:1px solid var(--er);color:var(--erT);font-family:var(--mono);font-size:8px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;background:rgba(191,27,27,.08);flex-shrink:0;}
+.poc-badge{display:inline-flex;align-items:center;gap:4px;padding:1px 8px;border:1px solid var(--wn);color:var(--wnT);font-family:var(--mono);font-size:8px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;background:rgba(201,64,24,.08);flex-shrink:0;}
+.detected-badge{display:inline-flex;align-items:center;gap:4px;padding:1px 8px;border:1px solid var(--acc);color:var(--acc);font-family:var(--mono);font-size:8px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;background:rgba(212,134,26,.08);flex-shrink:0;}
+.sig-block{background:var(--bg);border:1px solid var(--bdD);padding:12px 14px;margin-top:12px;font-family:var(--mono);font-size:10px;color:var(--txD);line-height:1.8;}
+.sig-block .sig-label{color:var(--acc);font-size:9px;letter-spacing:.1em;text-transform:uppercase;display:block;margin-bottom:6px;}
+.sig-match{color:var(--erT);font-weight:500;}
+.cve-meta-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:7px;margin-bottom:12px;}
+.cve-meta-cell{background:var(--bgH);padding:8px 10px;border:1px solid var(--bdD);}
+.filter-chips{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:14px;}
+.chip{padding:3px 11px;font-size:9px;letter-spacing:.1em;text-transform:uppercase;font-family:var(--mono);border:1px solid var(--bd);background:transparent;color:var(--txD);cursor:pointer;transition:all .15s;}
+.chip:hover,.chip.active{border-color:var(--acc);color:var(--acc);background:rgba(212,134,26,.07);}
+.chip.active.kev-chip{border-color:var(--er);color:var(--erT);background:rgba(191,27,27,.07);}
+.cvss-bar-wrap{width:100%;height:4px;background:var(--bdD);margin-top:4px;}
+.cvss-bar{height:100%;}
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-top">
+    <div class="logo-mark"><div class="logo-dot"></div></div>
+    <div><div class="logo-text">NETWATCH</div><div class="logo-tag">Hunt What Hides in the Packets</div></div>
+    <div class="sev-pills" style="margin-left:24px;">
+      <span class="sev-pill cr">CRITICAL 5</span>
+      <span class="sev-pill hi">HIGH 6</span>
+      <span class="sev-pill me">MEDIUM 3</span>
+      <span class="sev-pill lo">CVE-KEV 2</span>
+    </div>
+    <div class="header-meta">corp-network-2026-03-15.pcap &nbsp;·&nbsp; 847 MB<br>84,293 flows &nbsp;·&nbsp; 1.24M packets &nbsp;·&nbsp; 4h 23m 11s</div>
+  </div>
+</header>
+
+<nav class="tab-bar" id="tabBar">
+  <button class="tab-btn active" data-tab="summary">Summary</button>
+  <button class="tab-btn" data-tab="threats">Threats<span class="tab-badge">14</span></button>
+  <button class="tab-btn" data-tab="timeline">Timeline</button>
+  <button class="tab-btn" data-tab="map">World Map</button>
+  <button class="tab-btn" data-tab="graph">Net Graph</button>
+  <button class="tab-btn" data-tab="fingerprints">Fingerprints</button>
+  <button class="tab-btn" data-tab="dns">DNS / DoH</button>
+  <button class="tab-btn" data-tab="beaconing">Beaconing</button>
+  <button class="tab-btn" data-tab="iocs">IOCs</button>
+  <button class="tab-btn" data-tab="protocols">Protocols</button>
+  <button class="tab-btn" data-tab="cve">CVE Intel<span class="tab-badge">5</span></button>
+</nav>
+
+<main class="content">
+
+<!-- ═══ SUMMARY ═══ -->
+<section class="tab-panel active" id="tab-summary">
+  <!-- AI EXECUTIVE SUMMARY -->
+  <div class="ai-panel">
+    <div class="ai-header">
+      <div class="ai-badge"><div class="ai-dot idle" id="aiDot"></div>AI Executive Summary</div>
+      <span style="font-size:11px;color:var(--txF);">Claude-powered narrative from findings · for IR reports and management briefings</span>
+      <button class="ai-btn" id="aiBtn" style="margin-left:auto;">Generate Summary</button>
+    </div>
+    <div class="ai-output" id="aiOutput">Click <em>Generate Summary</em> to produce an AI-written executive summary of all findings, suitable for an incident response report or management briefing.</div>
+  </div>
+
+  <div class="card" style="display:flex;gap:32px;flex-wrap:wrap;align-items:flex-start;margin-bottom:12px;">
+    <div><div class="label">File</div><div style="font-family:var(--mono);font-size:11px;color:var(--tx);">corp-network-2026-03-15.pcap</div></div>
+    <div><div class="label">Size</div><div style="font-family:var(--mono);font-size:13px;color:var(--tx);">847 MB</div></div>
+    <div><div class="label">Duration</div><div style="font-family:var(--mono);font-size:13px;color:var(--tx);">4h 23m 11s</div></div>
+    <div><div class="label">Capture Start</div><div style="font-family:var(--mono);font-size:11px;color:var(--tx);">2026-03-15 09:47:02 UTC</div></div>
+    <div style="margin-left:auto;"><div class="label">Engine</div><div style="font-family:var(--mono);font-size:11px;color:var(--acc);">netwatch v3.0.0</div></div>
+  </div>
+
+  <div class="metric-grid">
+    <div class="card" style="margin-bottom:0;"><div class="label">Total Flows</div><div class="value-lg">84,293</div><div style="font-size:11px;color:var(--txF);margin-top:4px;">1.24M packets</div></div>
+    <div class="card" style="margin-bottom:0;"><div class="label">External IPs</div><div class="value-lg">312</div><div style="font-size:11px;color:var(--txF);margin-top:4px;">unique destinations</div></div>
+    <div class="card" style="margin-bottom:0;"><div class="label">New Vectors</div><div class="value-lg" style="color:var(--wnT);">3</div><div style="font-size:11px;color:var(--txF);margin-top:4px;">QUIC · DoH · Platform C2</div></div>
+    <div class="card" style="margin-bottom:0;border-left:2px solid var(--er);"><div class="label">Threats</div><div class="value-lg" style="color:var(--erT);">14</div><div style="font-size:11px;color:var(--txF);margin-top:4px;">5 critical · 3 CVE-KEV</div></div>
+  </div>
+
+  <div class="card">
+    <div class="section-title">Severity Breakdown</div>
+    <div class="sev-bar">
+      <div style="flex:3;background:var(--er);"></div>
+      <div style="flex:5;background:var(--wn);"></div>
+      <div style="flex:3;background:var(--acc);"></div>
+    </div>
+    <div style="display:flex;gap:24px;flex-wrap:wrap;">
+      <div style="display:flex;align-items:center;gap:7px;"><div style="width:7px;height:7px;background:var(--er);"></div><span style="color:var(--txD);font-size:10px;text-transform:uppercase;letter-spacing:.06em;">Critical</span><span style="font-weight:600;font-size:18px;">3</span></div>
+      <div style="display:flex;align-items:center;gap:7px;"><div style="width:7px;height:7px;background:var(--wn);"></div><span style="color:var(--txD);font-size:10px;text-transform:uppercase;letter-spacing:.06em;">High</span><span style="font-weight:600;font-size:18px;">5</span></div>
+      <div style="display:flex;align-items:center;gap:7px;"><div style="width:7px;height:7px;background:var(--acc);"></div><span style="color:var(--txD);font-size:10px;text-transform:uppercase;letter-spacing:.06em;">Medium</span><span style="font-weight:600;font-size:18px;">3</span></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-title">Attack Chain — Kill Chain Correlation</div>
+    <div style="font-size:11px;color:var(--txD);margin-bottom:14px;">Host <span style="font-family:var(--mono);color:var(--erT);">192.168.1.45</span> is the pivot — C2 beacon → evasion channels → discovery → lateral movement → exfiltration.</div>
+    <div class="chain" id="attackChain"></div>
+  </div>
+
+  <div class="card">
+    <div class="section-title">MITRE ATT&amp;CK® Coverage — 11 of 14 techniques triggered</div>
+    <div class="mitre-grid" id="mitreGrid"></div>
+  </div>
+</section>
+
+<!-- ═══ THREATS ═══ -->
+<section class="tab-panel" id="tab-threats">
+  <div class="filter-bar">
+    <input class="search-input" type="text" id="searchInput" placeholder="search findings…"/>
+    <button class="filter-btn active" data-filter="all">All 11</button>
+    <button class="filter-btn" data-filter="cr">Critical</button>
+    <button class="filter-btn" data-filter="hi">High</button>
+    <button class="filter-btn" data-filter="me">Medium</button>
+    <div style="margin-left:auto;display:flex;gap:8px;">
+      <button class="export-btn" id="exportFindings">↓ JSON</button>
+      <button class="export-btn" id="exportSigma">↓ Sigma Rules</button>
+      <button class="export-btn" id="exportSTIX">↓ STIX 2.1</button>
+    </div>
+  </div>
+  <div id="findingsContainer"></div>
+</section>
+
+<!-- ═══ TIMELINE ═══ -->
+<section class="tab-panel" id="tab-timeline">
+  <div style="margin-bottom:12px;font-size:11px;color:var(--txD);">Chronological attack reconstruction · 2026-03-15 · 09:47 – 14:10 UTC</div>
+  <div class="card">
+    <div class="section-title">Attack Timeline</div>
+    <div class="timeline" id="tlContainer"></div>
+  </div>
+</section>
+
+<!-- ═══ WORLD MAP ═══ -->
+<section class="tab-panel" id="tab-map">
+  <div style="margin-bottom:10px;font-size:11px;color:var(--txD);">GeoIP visualization of external connections · connection arcs from LAN → destinations · node size = bytes</div>
+  <div class="map-stats" id="mapStats"></div>
+  <div id="mapContainer">
+    <svg id="mapSvg" style="width:100%;height:100%;"></svg>
+    <div class="map-legend">
+      <div class="map-legend-item"><div class="map-legend-dot" style="background:var(--erT);"></div>C2 / Threat</div>
+      <div class="map-legend-item"><div class="map-legend-dot" style="background:var(--wnT);"></div>Suspicious</div>
+      <div class="map-legend-item"><div class="map-legend-dot" style="background:#5590C0;"></div>Clean</div>
+    </div>
+    <div class="map-tooltip" id="mapTooltip"></div>
+  </div>
+</section>
+
+<!-- ═══ NET GRAPH ═══ -->
+<section class="tab-panel" id="tab-graph">
+  <div style="margin-bottom:10px;font-size:11px;color:var(--txD);">Force-directed host communication graph · drag nodes · scroll to zoom · hover for details</div>
+  <div id="graphContainer">
+    <svg id="graphSvg"></svg>
+    <div class="graph-controls">
+      <button class="graph-btn" id="graphReset">Reset</button>
+      <button class="graph-btn" id="graphPin">Unpin</button>
+    </div>
+    <div class="graph-legend">
+      <div class="legend-item"><div class="legend-dot" style="background:#C84040;"></div>Compromised / C2</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#C06030;"></div>Suspicious</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#3A6090;"></div>Internal clean</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#7A6020;"></div>Infrastructure</div>
+    </div>
+    <div class="graph-tooltip" id="graphTooltip"></div>
+  </div>
+</section>
+
+<!-- ═══ FINGERPRINTS ═══ -->
+<section class="tab-panel" id="tab-fingerprints">
+  <div style="margin-bottom:10px;font-size:11px;color:var(--txD);">3 threat matches · 8 total · JA3, JA4, JARM, HASSH + new QUIC transport params</div>
+  <div style="overflow-x:auto;"><table class="tbl"><thead><tr><th>Type</th><th>Hash / Param</th><th>Source IP</th><th style="text-align:right;">Conns</th><th>Threat Match</th></tr></thead><tbody id="fpTbody"></tbody></table></div>
+</section>
+
+<!-- ═══ DNS / DoH ═══ -->
+<section class="tab-panel" id="tab-dns">
+  <div style="margin-bottom:10px;font-size:11px;color:var(--txD);">Classic DNS tunneling + DoH tunnel detection · entropy · DGA · parallel connection analysis</div>
+  <div class="card" style="margin-bottom:12px;">
+    <div class="section-title">DoH Tunnel Analysis — Parallel Connection Detector</div>
+    <div style="font-size:11px;color:var(--txD);line-height:1.75;margin-bottom:12px;">
+      Benign DoH averages <span style="font-family:var(--mono);color:var(--okT);">1.3</span> parallel connections.
+      dns2tcp generates <span style="font-family:var(--mono);color:var(--erT);">34.4</span>.
+      Host <span style="font-family:var(--mono);color:var(--erT);">192.168.1.88</span> established
+      <span style="font-family:var(--mono);color:var(--erT);">28.7</span> parallel DoH connections to
+      <span style="font-family:var(--mono);color:var(--erT);">8.8.8.8:443</span> — consistent with dns2tcp tunneling.
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:7px;">
+      <div class="ev-cell"><div class="label">Source</div><div style="font-family:var(--mono);font-size:11px;color:var(--tx);">192.168.1.88</div></div>
+      <div class="ev-cell"><div class="label">DoH Endpoint</div><div style="font-family:var(--mono);font-size:11px;color:var(--tx);">8.8.8.8:443</div></div>
+      <div class="ev-cell"><div class="label">Parallel Conns</div><div style="font-family:var(--mono);font-size:13px;color:var(--erT);font-weight:700;">28.7</div></div>
+      <div class="ev-cell"><div class="label">Threshold</div><div style="font-family:var(--mono);font-size:11px;">1.3 (benign)</div></div>
+      <div class="ev-cell"><div class="label">Classification</div><div style="font-family:var(--mono);font-size:11px;color:var(--erT);">dns2tcp / DoH</div></div>
+      <div class="ev-cell"><div class="label">Finding</div><div style="font-family:var(--mono);font-size:11px;color:var(--acc);">NW-009</div></div>
+    </div>
+  </div>
+  <div style="overflow-x:auto;"><table class="tbl"><thead><tr><th>Domain</th><th style="text-align:right;">Queries</th><th style="text-align:right;">Entropy</th><th style="text-align:right;">DGA Score</th><th>Protocol</th><th>Classification</th></tr></thead><tbody id="dnsTbody"></tbody></table></div>
+</section>
+
+<!-- ═══ BEACONING ═══ -->
+<section class="tab-panel" id="tab-beaconing">
+  <div class="card-alt" style="border-left:2px solid var(--er);margin-bottom:14px;">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap;">
+      <span class="badge cr">CRITICAL</span>
+      <span style="font-weight:500;font-size:13px;">Cobalt Strike C2 Beacon Detected</span>
+      <span style="font-family:var(--mono);font-size:9px;color:var(--acc);margin-left:auto;">T1071.001 · T1573.002</span>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px;">
+      <div><div class="label">Source</div><div style="font-family:var(--mono);font-size:11px;">192.168.1.45</div></div>
+      <div><div class="label">Destination</div><div style="font-family:var(--mono);font-size:11px;">185.220.101.34:443</div></div>
+      <div><div class="label">Mean Interval</div><div style="font-family:var(--mono);font-size:11px;">60.2s</div></div>
+      <div><div class="label">Std Dev</div><div style="font-family:var(--mono);font-size:11px;">± 7.8s</div></div>
+      <div><div class="label">Jitter</div><div style="font-family:var(--mono);font-size:11px;">13%</div></div>
+      <div><div class="label">Spectral Power</div><div style="font-family:var(--mono);font-size:11px;color:var(--erT);">0.94</div></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="section-title">FFT Beacon Interval Timeline</div>
+    <canvas id="beaconChart" height="160"></canvas>
+    <div style="font-family:var(--mono);font-size:9px;color:var(--txF);margin-top:8px;text-align:center;">60.2s mean · ±7.8s std dev · dominant freq 0.0167 Hz · spectral power 0.94</div>
+  </div>
+</section>
+
+<!-- ═══ IOCs ═══ -->
+<section class="tab-panel" id="tab-iocs">
+  <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap;">
+    <span style="font-size:11px;color:var(--txD);">10 indicators · VT · AbuseIPDB · OTX · Tor consensus check</span>
+    <button class="export-btn" id="exportIOCs" style="margin-left:auto;">↓ CSV</button>
+    <button class="export-btn" id="exportMISP">↓ MISP</button>
+  </div>
+  <div style="overflow-x:auto;"><table class="tbl"><thead><tr><th>Indicator</th><th>Type</th><th>Geo</th><th style="text-align:right;">VT</th><th style="text-align:right;">AbuseIPDB</th><th>OTX</th><th>Tor Node</th><th>Classification</th></tr></thead><tbody id="iocTbody"></tbody></table></div>
+</section>
+
+<!-- ═══ PROTOCOLS ═══ -->
+<section class="tab-panel" id="tab-protocols">
+  <div class="card"><div class="section-title">Traffic Distribution</div><div id="protoRows"></div></div>
+  <div class="card"><div class="section-title">Volume Chart</div><canvas id="protoChart" height="200"></canvas></div>
+</section>
+
+<!-- ═══ CVE INTELLIGENCE ═══ -->
+<section class="tab-panel" id="tab-cve">
+
+  <!-- sync bar -->
+  <div class="cve-sync-bar">
+    <div class="sync-source"><div class="sync-dot live"></div><span style="color:var(--tx);">trickest/cve</span><span style="color:var(--txF);margin-left:4px;">· 2026/ · PoC-tracked · auto-sync daily</span></div>
+    <div style="width:1px;height:20px;background:var(--bdD);"></div>
+    <div class="sync-source"><div class="sync-dot live"></div><span style="color:var(--tx);">OpenCVE</span><span style="color:var(--txF);margin-left:4px;">· webhook push · NVD + CISA KEV feed</span></div>
+    <div style="width:1px;height:20px;background:var(--bdD);"></div>
+    <div class="sync-source"><div class="sync-dot idle"></div><span style="color:var(--txD);">Last sync: 2026-03-15 08:30 UTC</span></div>
+    <span style="margin-left:auto;font-family:var(--mono);font-size:9px;color:var(--txF);">netwatch update --cve</span>
+  </div>
+
+  <!-- CLI snippet -->
+  <div class="card" style="margin-bottom:12px;">
+    <div class="section-title">CVE Sync Architecture</div>
+    <div style="font-size:11px;color:var(--txD);line-height:1.75;margin-bottom:12px;">
+      Netwatch pulls daily CVE updates from <span style="font-family:var(--mono);color:var(--acc);">trickest/cve</span> (GitHub atom feed, PoC-indexed) and <span style="font-family:var(--mono);color:var(--acc);">OpenCVE</span> (webhook + NVD delta). Network signatures for each CVE are compiled into <span style="font-family:var(--mono);color:var(--acc);">data/cve_signatures.json</span> and matched against PCAP flows at analysis time. CISA KEV status is checked on every run.
+    </div>
+    <div class="sig-block">
+      <span class="sig-label">CLI Usage</span>
+      <span style="color:var(--txF);"># Sync CVE database and signatures</span><br>
+      netwatch update --cve &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:var(--txF);"># full sync from trickest + OpenCVE</span><br>
+      netwatch update --cve --kev-only &nbsp;&nbsp;&nbsp;<span style="color:var(--txF);"># only CISA KEV additions</span><br>
+      netwatch update --cve --year 2026 &nbsp;&nbsp;&nbsp;<span style="color:var(--txF);"># 2026 CVEs only</span><br>
+      <br>
+      <span style="color:var(--txF);"># Scan PCAP against CVE signature database</span><br>
+      netwatch analyze -f capture.pcap --cve-match<br>
+      netwatch hunt cve -f capture.pcap --kev    <span style="color:var(--txF);"># KEV-only scan</span>
+    </div>
+  </div>
+
+  <!-- filter chips -->
+  <div class="filter-chips">
+    <button class="chip active" data-cvefilter="all">All CVEs (5)</button>
+    <button class="chip kev-chip" data-cvefilter="kev">CISA KEV</button>
+    <button class="chip" data-cvefilter="detected">Detected in PCAP</button>
+    <button class="chip" data-cvefilter="poc">PoC Available</button>
+    <button class="chip" data-cvefilter="network">Network Detectable</button>
+  </div>
+
+  <!-- CVE cards -->
+  <div id="cveContainer"></div>
+
+</section>
+
+</main>
+
+<footer class="footer">
+  <span>netwatch v4.0.0 · github.com/fevra-dev/netwatch · python 3.11 · scapy · pyshark · dpkt · scikit-learn · d3.js</span>
+  <span>MITRE ATT&amp;CK® v15 · JA4+ · JARM · HASSH · QUIC params · FFT · DoH parallel · Tor consensus · trickest/cve · OpenCVE · Sigma · STIX 2.1</span>
+</footer>
+
+<script>
+/* ═══════════════════════════ DATA ═══════════════════════════ */
+const FINDINGS = [
+  {id:"NW-001",sv:"cr",svl:"CRITICAL",title:"Cobalt Strike C2 Beacon",tech:"T1071.001",tactic:"Command and Control",src:"192.168.1.45",dst:"185.220.101.34:443",geo:"RU",
+   desc:"FFT analysis detected highly regular beaconing at 60.2s ± 7.8s — Cobalt Strike default with jitter. JA4 fingerprint matched Cobalt Strike 4.x in threat database. 156 connections over 2h 36m to Russian AS8473.",
+   ev:[["Interval","60.2s ± 7.8s"],["Connections","156"],["JA4 Hash","t13d191000_5a17a37_22df"],["VT Score","38/72"],["AbuseIPDB","97%"],["Spectral Power","0.94"]]},
+  {id:"NW-002",sv:"cr",svl:"CRITICAL",title:"DNS Tunneling — iodine",tech:"T1071.004",tactic:"Command and Control",src:"192.168.1.67",dst:"8.8.8.8:53",geo:"US",
+   desc:"Query entropy 4.73 (threshold 3.5). Average subdomain length 58.3 chars. Unique query ratio 94%. Pattern consistent with iodine DNS tunneling over plaintext DNS port 53.",
+   ev:[["Entropy","4.73"],["Avg Subdomain","58.3 chars"],["Unique Ratio","94%"],["Total Queries","8,432"],["Target","*.c2hub.net"]]},
+  {id:"NW-003",sv:"hi",svl:"HIGH",title:"QUIC/HTTP3 C2 Traffic",tech:"T1095",tactic:"Command and Control",src:"192.168.1.45",dst:"91.198.44.21:443",geo:"NL",
+   desc:"QUIC connection flow analysis detected anomalous transport parameters. UDP/443 to Netherlands IP with irregular QUIC INITIAL packet timing (87ms ± 3ms) and non-browser QUIC connection ID length (20 bytes). Merlin C2 framework uses QUIC as transport. No existing tool detects this. Detection via QUIC transport parameter fingerprinting.",
+   ev:[["Protocol","QUIC / HTTP3"],["UDP Port","443"],["QUIC CID Len","20 bytes (non-browser)"],["Interval","87ms ± 3ms"],["VT Score","31/72"],["Framework","Merlin C2 (likely)"]]},
+  {id:"NW-004",sv:"hi",svl:"HIGH",title:"DoH Tunnel — dns2tcp",tech:"T1071.004",tactic:"Command and Control",src:"192.168.1.88",dst:"8.8.8.8:443",geo:"US",
+   desc:"DNS-over-HTTPS traffic from 192.168.1.88 exhibits 28.7 average parallel connections to Google DoH endpoint — 22× the benign baseline of 1.3. This signature is characteristic of dns2tcp, which fragments tunneled traffic across many parallel HTTPS connections. Evades plaintext DNS monitoring entirely.",
+   ev:[["DoH Endpoint","8.8.8.8:443"],["Parallel Conns","28.7 (baseline: 1.3)"],["Total HTTPS Flows","891"],["Payload","Estimated 340 MB tunneled"],["Tool","dns2tcp (HIGH confidence)"]]},
+  {id:"NW-005",sv:"hi",svl:"HIGH",title:"Trusted Platform C2 — Slack Webhook",tech:"T1102.002",tactic:"Command and Control",src:"192.168.1.45",dst:"hooks.slack.com:443",geo:"US",
+   desc:"Compromised host communicating with Slack webhook API at high frequency (every 30s). Slack webhooks are used by threat actors for bidirectional C2 — commands sent via POST, output returned via webhook. Traffic is indistinguishable from legitimate Slack usage by perimeter firewalls. Timing correlation confirms this is the C2 host from NW-001.",
+   ev:[["Destination","hooks.slack.com:443"],["Rate","Every ~30s"],["Total Requests","312"],["Method","POST (webhook C2)"],["Evasion","Trusted Slack infra — whitelisted"],["Related","NW-001 (same host)"]]},
+  {id:"NW-006",sv:"hi",svl:"HIGH",title:"VS Code Dev Tunnel — C2 Evasion",tech:"T1572",tactic:"Command and Control",src:"192.168.1.45",dst:"*.devtunnels.ms:443",geo:"US",
+   desc:"Connections to Microsoft Azure DevTunnels from the C2 host. Attackers route C2 through VS Code dev tunnels, blending into trusted Azure infrastructure. Bypasses perimeter defenses entirely. Novel technique, largely undetected by existing tools.",
+   ev:[["Destination","*.devtunnels.ms"],["Flows","23"],["Bytes","4.2 MB"],["Evasion","Trusted Azure / Microsoft"],["Related","NW-001 (same host)"]]},
+  {id:"NW-007",sv:"hi",svl:"HIGH",title:"JA4 Match — Metasploit Meterpreter",tech:"T1573.002",tactic:"Command and Control",src:"192.168.1.12",dst:"91.121.42.181:4444",geo:"FR",
+   desc:"JA4 hash matches documented Metasploit Meterpreter reverse HTTPS handler. Port 4444 confirms default Metasploit listener. VT score 45/72.",
+   ev:[["JA4 Hash","t13d191000_fc1a34_ef72"],["Match","Metasploit/Meterpreter"],["VT Score","45/72"],["Dest Port","4444"]]},
+  {id:"NW-008",sv:"hi",svl:"HIGH",title:"Tor Exit Node Traffic",tech:"T1090.003",tactic:"Defense Evasion",src:"192.168.1.201",dst:"185.220.101.1:9001",geo:"DE",
+   desc:"Traffic from internal host correlating with known Tor exit relay from live consensus file download. Host is routing connections through Tor for anonymization — consistent with exfiltration preparation or C2 anonymization. IP confirmed in Tor Project consensus as an exit relay.",
+   ev:[["Tor IP","185.220.101.1"],["Status","Exit Relay (consensus verified)"],["Port","9001"],["Consensus Check","MATCH"],["Risk","Anonymized exfiltration route"]]},
+  {id:"NW-009",sv:"me",svl:"MEDIUM",title:"ARP Cache Poisoning",tech:"T1557.002",tactic:"Credential Access",src:"192.168.1.201",dst:"192.168.1.0/24",geo:"INT",
+   desc:"42 unsolicited ARP replies/s claiming gateway MAC. 14 hosts poisoned. Consistent with Ettercap/arpspoof MiTM.",
+   ev:[["ARP Rate","42 replies/s"],["Poisoned Hosts","14"],["Duration","18m 42s"],["Tool","Ettercap / arpspoof"]]},
+  {id:"NW-010",sv:"me",svl:"MEDIUM",title:"SMB Lateral Movement — PsExec",tech:"T1021.002",tactic:"Lateral Movement",src:"192.168.1.45",dst:"192.168.1.0/24",geo:"INT",
+   desc:"C2 host made SMB connections to ADMIN$ on 8 hosts. Named pipe \\PSEXESVC created. NTLM auth observed. Lateral movement from NW-001 pivot.",
+   ev:[["Hosts Reached","8"],["Share","ADMIN$"],["Named Pipe","\\PSEXESVC"],["Auth","NTLM"],["Related","NW-001"]]},
+  {id:"NW-011",sv:"me",svl:"MEDIUM",title:"Data Exfiltration — Volume Anomaly",tech:"T1041",tactic:"Exfiltration",src:"192.168.1.45",dst:"185.220.101.34:443",geo:"RU",
+   desc:"2.3 GB outbound over 23 min. Upload:download ratio 94:1. Timing correlates with NW-001 C2 session.",
+   ev:[["Outbound","2.3 GB"],["Inbound","142 MB"],["Duration","23m"],["Ratio","94:1"],["Related","NW-001"]]},
+];
+
+const ATTACK_CHAIN=[
+  {phase:"Initial Access",title:"CS C2 Beacon",id:"NW-001",sv:"cr"},
+  {phase:"C&C Evasion",title:"QUIC C2 Channel",id:"NW-003",sv:"hi"},
+  {phase:"C&C Evasion",title:"Slack Webhook C2",id:"NW-005",sv:"hi"},
+  {phase:"C&C Evasion",title:"VS Code Tunnel",id:"NW-006",sv:"hi"},
+  {phase:"Discovery",title:"DNS Tunnel",id:"NW-002",sv:"cr"},
+  {phase:"Lateral",title:"SMB PsExec",id:"NW-010",sv:"me"},
+  {phase:"Exfiltration",title:"2.3 GB Exfil",id:"NW-011",sv:"me"},
+];
+
+const TIMELINE=[
+  {t:"09:47:02",sv:"info",title:"PCAP capture begins",detail:"Network capture initiated on corp-internal segment",tags:[]},
+  {t:"09:48:15",sv:"cr",title:"Cobalt Strike beacon established",detail:"192.168.1.45 → 185.220.101.34:443 · First beacon observed",tags:["NW-001","T1071.001"]},
+  {t:"09:52:44",sv:"hi",title:"QUIC C2 channel opened",detail:"192.168.1.45 → 91.198.44.21:443/UDP · QUIC transport params anomaly",tags:["NW-003","T1095"]},
+  {t:"10:01:30",sv:"hi",title:"VS Code tunnel activated",detail:"192.168.1.45 → *.devtunnels.ms:443 · Azure-based C2 evasion",tags:["NW-006","T1572"]},
+  {t:"10:14:22",sv:"cr",title:"DNS tunneling detected",detail:"192.168.1.67 → 8.8.8.8:53 · iodine · entropy 4.73",tags:["NW-002","T1071.004"]},
+  {t:"10:31:05",sv:"hi",title:"DoH tunnel opened",detail:"192.168.1.88 → 8.8.8.8:443 · 28.7 parallel conns · dns2tcp",tags:["NW-004","T1071.004"]},
+  {t:"10:47:18",sv:"hi",title:"Slack webhook C2 established",detail:"192.168.1.45 → hooks.slack.com:443 · 30s interval",tags:["NW-005","T1102.002"]},
+  {t:"11:02:50",sv:"hi",title:"ARP cache poisoning begins",detail:"192.168.1.201 → LAN · 42 replies/s · 14 hosts poisoned",tags:["NW-009","T1557.002"]},
+  {t:"11:15:33",sv:"hi",title:"Meterpreter session opened",detail:"192.168.1.12 → 91.121.42.181:4444 · JA4 match confirmed",tags:["NW-007","T1573.002"]},
+  {t:"11:44:07",sv:"hi",title:"Tor exit node connection",detail:"192.168.1.201 → 185.220.101.1:9001 · consensus verified",tags:["NW-008","T1090.003"]},
+  {t:"12:08:22",sv:"me",title:"SMB lateral movement begins",detail:"192.168.1.45 → 8 internal hosts · PsExec · ADMIN$ share",tags:["NW-010","T1021.002"]},
+  {t:"12:41:55",sv:"me",title:"Data exfiltration detected",detail:"192.168.1.45 → 185.220.101.34 · 2.3 GB outbound over 23min",tags:["NW-011","T1041"]},
+  {t:"14:10:13",sv:"info",title:"PCAP capture ends",detail:"Analysis window closed",tags:[]},
+];
+
+const FP_DATA=[
+  {type:"JA4",hash:"t13d191000_5a17a37ef8cc_6f1a39ca22df",src:"192.168.1.45",n:156,match:"Cobalt Strike 4.x",sv:"cr"},
+  {type:"JARM",hash:"3fd21b20d3fd3fd21c42d41d00041d0f1a0c",src:"185.220.101.34",n:1,match:"Cobalt Strike Server",sv:"cr"},
+  {type:"JA4",hash:"t13d191000_fc1a3434c1c4_8dde9cb9ef72",src:"192.168.1.12",n:34,match:"Metasploit/Meterpreter",sv:"hi"},
+  {type:"QUIC-TP",hash:"cid_len=20,max_data=1048576,idle=30000",src:"192.168.1.45",n:89,match:"Merlin C2 (QUIC)",sv:"hi"},
+  {type:"JA3",hash:"a0e9f5d64349fb13191bc781f81f42e1",src:"192.168.1.201",n:212,match:null,sv:null},
+  {type:"JA4",hash:"t13d190900_9dc949149365_e7c285222651",src:"192.168.1.88",n:89,match:null,sv:null},
+  {type:"HASSH",hash:"92674ngfbe22b3ed7ms169g2c17a9cb",src:"192.168.1.15",n:8,match:null,sv:null},
+  {type:"JA3",hash:"b386946a5a44d1ddcc843bc75336dfce",src:"192.168.1.100",n:445,match:null,sv:null},
+];
+
+const DNS_DATA=[
+  {d:"*.c2hub.net",q:8432,e:4.73,dga:0.91,proto:"DNS/53",f:"TUNNEL"},
+  {d:"xjk3m9d2.eviltrack.io",q:342,e:3.92,dga:0.87,proto:"DNS/53",f:"DGA"},
+  {d:"a4f.8e3k2m1.baddomain.cc",q:219,e:4.11,dga:0.82,proto:"DNS/53",f:"DGA"},
+  {d:"[DoH] dns2tcp tunnel",q:891,e:4.21,dga:0.93,proto:"DoH/443",f:"DoH-TUNNEL"},
+  {d:"cloudflare.com",q:2341,e:2.00,dga:0.00,proto:"DNS/53",f:null},
+  {d:"windowsupdate.microsoft.com",q:1847,e:2.10,dga:0.02,proto:"DNS/53",f:null},
+  {d:"api.github.com",q:891,e:2.30,dga:0.01,proto:"DNS/53",f:null},
+];
+
+const IOC_DATA=[
+  {ioc:"185.220.101.34",ty:"IP",geo:"RU",vt:38,ab:97,otx:true,tor:false,thr:"C2 Server (CS)"},
+  {ioc:"91.121.42.181",ty:"IP",geo:"FR",vt:45,ab:84,otx:true,tor:false,thr:"C2 Server (MSF)"},
+  {ioc:"91.198.44.21",ty:"IP",geo:"NL",vt:31,ab:61,otx:false,tor:false,thr:"QUIC C2"},
+  {ioc:"185.220.101.1",ty:"IP",geo:"DE",vt:12,ab:42,otx:true,tor:true,thr:"Tor Exit Relay"},
+  {ioc:"c2hub.net",ty:"Domain",geo:"—",vt:52,ab:91,otx:true,tor:false,thr:"DNS Tunnel"},
+  {ioc:"eviltrack.io",ty:"Domain",geo:"—",vt:29,ab:72,otx:false,tor:false,thr:"DGA C2"},
+  {ioc:"malware-cnc.ru",ty:"Domain",geo:"RU",vt:48,ab:89,otx:true,tor:false,thr:"C2"},
+  {ioc:"baddomain.cc",ty:"Domain",geo:"—",vt:31,ab:66,otx:false,tor:false,thr:"DGA"},
+  {ioc:"10.0.0.42",ty:"IP",geo:"INT",vt:0,ab:0,otx:false,tor:false,thr:"Internal Scanner"},
+  {ioc:"192.168.1.201",ty:"IP",geo:"INT",vt:0,ab:0,otx:false,tor:false,thr:"ARP Poisoner"},
+];
+
+const PROTO_DATA=[
+  {n:"HTTPS/TLS",p:59.5,flag:null},{n:"DNS",p:14.7,flag:null},{n:"HTTP",p:7.0,flag:null},
+  {n:"QUIC/UDP",p:5.1,flag:"wn"},{n:"SMB",p:4.4,flag:"wn"},{n:"SSH",p:3.5,flag:null},
+  {n:"ARP",p:2.3,flag:"er"},{n:"Other",p:3.5,flag:null},
+];
+
+const MITRE_DATA=[
+  {id:"T1071.001",n:"Web Protocol",tac:"C&C",hit:2},{id:"T1071.004",n:"DNS Protocol",tac:"C&C",hit:2},
+  {id:"T1095",n:"Non-App Layer",tac:"C&C",hit:1},{id:"T1102.002",n:"Bidirectional Comm",tac:"C&C",hit:1},
+  {id:"T1572",n:"Proto Tunneling",tac:"C&C",hit:2},{id:"T1573.002",n:"Asym Encryption",tac:"C&C",hit:1},
+  {id:"T1090.003",n:"Multi-hop Proxy",tac:"Def Evasion",hit:1},{id:"T1557.002",n:"ARP Poisoning",tac:"Cred Access",hit:1},
+  {id:"T1021.002",n:"Remote SMB",tac:"Lateral",hit:1},{id:"T1041",n:"Exfil Over C2",tac:"Exfil",hit:1},
+  {id:"T1568.002",n:"DGA",tac:"C&C",hit:1},{id:"T1046",n:"Net Discovery",tac:"Discovery",hit:0},
+  {id:"T1550.002",n:"Pass the Hash",tac:"Def Evasion",hit:0},{id:"T1105",n:"Tool Transfer",tac:"C&C",hit:0},
+];
+
+const GEO_POINTS=[
+  {ip:"185.220.101.34",lat:55.75,lon:37.62,flag:"cr",geo:"RU",bytes:2401,note:"C2 Server (Cobalt Strike)"},
+  {ip:"91.121.42.181",lat:48.85,lon:2.35,flag:"hi",geo:"FR",bytes:324,note:"C2 Server (Metasploit)"},
+  {ip:"91.198.44.21",lat:52.37,lon:4.90,flag:"hi",geo:"NL",bytes:289,note:"QUIC C2"},
+  {ip:"185.220.101.1",lat:52.52,lon:13.40,flag:"hi",geo:"DE",bytes:180,note:"Tor Exit Relay"},
+  {ip:"8.8.8.8",lat:37.38,lon:-122.08,flag:null,geo:"US",bytes:156,note:"Google DNS (DoH relay)"},
+  {ip:"hooks.slack.com",lat:37.77,lon:-122.41,flag:"hi",geo:"US",bytes:44,note:"Slack Webhook C2"},
+];
+
+const BCN_LABELS=["08:00","08:15","08:30","08:45","09:00","09:15","09:30","09:45","10:00","10:15","10:30","10:45"];
+const BCN_VALUES=[60.1,59.8,61.4,58.9,60.7,62.1,59.2,60.5,61.0,58.7,60.3,59.9];
+
+const GRAPH_NODES=[
+  {id:"192.168.1.45",type:"compromised",bytes:2539,info:{geo:"LAN",status:"COMPROMISED",finding:"NW-001,003,005,006,010,011"}},
+  {id:"192.168.1.67",type:"suspicious",bytes:870,info:{geo:"LAN",status:"SUSPICIOUS",finding:"NW-002"}},
+  {id:"192.168.1.12",type:"suspicious",bytes:401,info:{geo:"LAN",status:"SUSPICIOUS",finding:"NW-007"}},
+  {id:"192.168.1.201",type:"suspicious",bytes:580,info:{geo:"LAN",status:"SUSPICIOUS",finding:"NW-008,009"}},
+  {id:"192.168.1.88",type:"suspicious",bytes:450,info:{geo:"LAN",status:"SUSPICIOUS",finding:"NW-004"}},
+  {id:"192.168.1.100",type:"internal",bytes:1101,info:{geo:"LAN",status:"CLEAN",finding:"None"}},
+  {id:"192.168.1.15",type:"internal",bytes:161,info:{geo:"LAN",status:"CLEAN",finding:"None"}},
+  {id:"185.220.101.34",type:"c2",bytes:2401,info:{geo:"RU",status:"C2 SERVER",finding:"NW-001,011"}},
+  {id:"91.121.42.181",type:"c2",bytes:324,info:{geo:"FR",status:"C2 SERVER",finding:"NW-007"}},
+  {id:"91.198.44.21",type:"c2",bytes:289,info:{geo:"NL",status:"QUIC C2",finding:"NW-003"}},
+  {id:"8.8.8.8",type:"infra",bytes:159,info:{geo:"US",status:"DNS/DoH Relay",finding:"NW-002,004"}},
+  {id:"192.168.1.1",type:"infra",bytes:4200,info:{geo:"LAN",status:"Gateway",finding:"NW-009"}},
+];
+const GRAPH_EDGES=[
+  {source:"192.168.1.45",target:"185.220.101.34",bytes:2539,flag:true},{source:"192.168.1.67",target:"8.8.8.8",bytes:870,flag:true},
+  {source:"192.168.1.12",target:"91.121.42.181",bytes:401,flag:true},{source:"192.168.1.88",target:"8.8.8.8",bytes:450,flag:true},
+  {source:"192.168.1.45",target:"91.198.44.21",bytes:289,flag:true},{source:"192.168.1.201",target:"192.168.1.1",bytes:580,flag:true},
+  {source:"192.168.1.45",target:"192.168.1.100",bytes:180,flag:true},{source:"192.168.1.45",target:"192.168.1.15",bytes:62,flag:true},
+  {source:"192.168.1.100",target:"8.8.8.8",bytes:320,flag:false},{source:"192.168.1.100",target:"185.220.101.34",bytes:90,flag:false},
+];
+
+/* ═══════════════════════════ HELPERS ═══════════════════════════ */
+const Q=(s)=>document.querySelector(s);
+const QA=(s)=>document.querySelectorAll(s);
+function fmtB(mb){return mb>1000?`${(mb/1024).toFixed(1)}GB`:`${mb}MB`;}
+const chartCfg={plugins:{legend:{display:false},tooltip:{backgroundColor:"#201C18",borderColor:"#4A4540",borderWidth:1,titleColor:"#9C9488",bodyColor:"#D4CCBC",padding:10}},scales:{x:{grid:{color:"#2A2520"},ticks:{color:"#5A5450",font:{family:"'IBM Plex Mono',monospace",size:10}},border:{display:false}},y:{grid:{color:"#2A2520"},ticks:{color:"#5A5450",font:{family:"'IBM Plex Mono',monospace",size:10}},border:{display:false}}},animation:{duration:600}};
+
+/* ═══════════════════════════ TABS ═══════════════════════════ */
+QA('.tab-btn').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    QA('.tab-btn').forEach(b=>b.classList.remove('active'));
+    QA('.tab-panel').forEach(p=>p.classList.remove('active'));
+    btn.classList.add('active');
+    Q('#tab-'+btn.dataset.tab).classList.add('active');
+    if(btn.dataset.tab==='beaconing')buildBeaconChart();
+    if(btn.dataset.tab==='protocols')buildProtoChart();
+    if(btn.dataset.tab==='graph')buildGraph();
+    if(btn.dataset.tab==='map')buildMap();
+  });
+});
+
+/* ═══════════════════════════ ATTACK CHAIN ═══════════════════════════ */
+const chainEl=Q('#attackChain');
+ATTACK_CHAIN.forEach((c,i)=>{
+  const n=document.createElement('div');n.className='chain-node';
+  n.innerHTML=`<div class="chain-box ${c.sv}"><div class="chain-phase">${c.phase}</div><div class="chain-title">${c.title}</div><div class="chain-id">${c.id}</div></div>`;
+  chainEl.appendChild(n);
+  if(i<ATTACK_CHAIN.length-1){const a=document.createElement('div');a.className='chain-arrow';a.textContent='→';chainEl.appendChild(a);}
+});
+
+/* ═══════════════════════════ MITRE ═══════════════════════════ */
+MITRE_DATA.forEach(m=>{
+  const cls=m.hit>1?'hit2':m.hit===1?'hit1':'';
+  Q('#mitreGrid').innerHTML+=`<div class="mitre-cell ${cls}"><div class="mitre-id">${m.id}</div><div class="mitre-name">${m.n}</div><div class="mitre-tac">${m.tac}</div>${m.hit>0?`<div class="mitre-cnt" style="color:${m.hit>1?'var(--erT)':'var(--wnT)'}">${m.hit} finding${m.hit>1?'s':''}</div>`:''}</div>`;
+});
+
+/* ═══════════════════════════ FINDINGS ═══════════════════════════ */
+let activeFilter='all';
+function renderFindings(list){
+  const fc=Q('#findingsContainer');fc.innerHTML='';
+  if(!list.length){fc.innerHTML='<div style="padding:24px;color:var(--txF);font-size:12px;text-align:center;">No findings match.</div>';return;}
+  list.forEach(f=>{
+    const div=document.createElement('div');div.className='finding';
+    div.innerHTML=`<div class="finding-header"><span class="badge ${f.sv}">${f.svl}</span><span style="font-family:var(--mono);font-size:9px;color:var(--txF);">${f.id}</span><span class="finding-title">${f.title}</span><span style="font-family:var(--mono);font-size:9px;color:var(--acc);">${f.tech}</span><span style="font-size:9px;color:var(--txF);">${f.tactic}</span><span style="font-family:var(--mono);font-size:9px;color:var(--txD);">${f.src} → ${f.dst}</span><span style="font-size:9px;color:var(--txF);font-family:var(--mono);">[${f.geo}]</span><span style="color:var(--txF);font-size:10px;margin-left:auto;">▼</span></div><div class="finding-body"><div class="finding-desc">${f.desc}</div><div class="section-title">Evidence</div><div class="ev-grid">${f.ev.map(([k,v])=>`<div class="ev-cell"><div class="label">${k}</div><div style="font-family:var(--mono);font-size:11px;color:var(--tx);">${v}</div></div>`).join('')}</div></div>`;
+    div.addEventListener('click',()=>{
+      const open=div.classList.contains('open');
+      div.querySelector('[style*="margin-left:auto"]').textContent=open?'▼':'▲';
+      div.classList.toggle('open');
+      if(!open)div.classList.add(f.sv);else div.classList.remove(f.sv);
+    });
+    fc.appendChild(div);
+  });
+}
+renderFindings(ALL_FINDINGS);
+Q('#searchInput').addEventListener('input',applyFilter);
+QA('.filter-btn[data-filter]').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    QA('.filter-btn[data-filter]').forEach(b=>{b.classList.remove('active','cr','hi');});
+    btn.classList.add('active');if(btn.dataset.filter!=='all')btn.classList.add(btn.dataset.filter);
+    activeFilter=btn.dataset.filter;applyFilter();
+  });
+});
+function applyFilter(){
+  const q=Q('#searchInput').value.toLowerCase();
+  renderFindings(ALL_FINDINGS.filter(f=>(activeFilter==='all'||f.sv===activeFilter)&&(!q||f.title.toLowerCase().includes(q)||f.id.toLowerCase().includes(q)||f.tactic.toLowerCase().includes(q)||f.tech.toLowerCase().includes(q))));
+}
+
+/* ═══════════════════════════ EXPORTS ═══════════════════════════ */
+Q('#exportFindings').addEventListener('click',()=>dlBlob(JSON.stringify(FINDINGS,null,2),'application/json','netwatch_findings.json'));
+Q('#exportIOCs').addEventListener('click',()=>dlBlob(['Indicator,Type,Geo,VT,AbuseIPDB,OTX,TorNode,Classification',...IOC_DATA.map(r=>`${r.ioc},${r.ty},${r.geo},${r.vt}/72,${r.ab}%,${r.otx?'Y':'N'},${r.tor?'YES':'N'},"${r.thr}"`)].join('\n'),'text/csv','netwatch_iocs.csv'));
+
+Q('#exportSigma').addEventListener('click',()=>{
+  const rules=FINDINGS.filter(f=>f.sv==='cr'||f.sv==='hi').map(f=>`title: ${f.title}\nid: ${f.id.toLowerCase()}-sigma\nstatus: experimental\ndescription: Netwatch auto-generated Sigma rule for ${f.title}\nreferences:\n  - https://github.com/fevra-dev/netwatch\ntags:\n  - attack.${f.tactic.toLowerCase().replace(/\s/g,'-')}\n  - attack.${f.tech.replace('.','_').toLowerCase()}\nlogsource:\n  product: zeek\n  service: conn\ndetection:\n  selection:\n    id.orig_h: '${f.src}'\n    id.resp_h: '${f.dst.split(':')[0]}'\n  condition: selection\nfalsepositives:\n  - None expected\nlevel: ${f.sv==='cr'?'critical':'high'}\n`).join('\n---\n');
+  dlBlob(rules,'text/yaml','netwatch_sigma_rules.yml');
+});
+
+Q('#exportSTIX').addEventListener('click',()=>{
+  const bundle={type:"bundle",id:"bundle--nw-2026-03-15",spec_version:"2.1",objects:IOC_DATA.filter(r=>r.vt>15).map((r,i)=>({type:r.ty==='IP'?"ipv4-addr":"domain-name",id:`${r.ty==='IP'?"ipv4-addr":"domain-name"}--nw-${String(i).padStart(3,'0')}`,spec_version:"2.1",value:r.ioc,extensions:{"extension-definition--d84de1c4":{"extension_type":"property-extension",vt_score:r.vt,abuse_score:r.ab,classification:r.thr}}}))};
+  dlBlob(JSON.stringify(bundle,null,2),'application/json','netwatch_stix21.json');
+});
+
+Q('#exportMISP').addEventListener('click',()=>{
+  const ev={Event:{info:"Netwatch Analysis 2026-03-15",date:"2026-03-15",threat_level_id:"1",analysis:"2",Attribute:IOC_DATA.map((r,i)=>({id:String(i+1),type:r.ty==='IP'?'ip-dst':'domain',category:'Network activity',value:r.ioc,comment:r.thr,to_ids:r.vt>15}))}};
+  dlBlob(JSON.stringify(ev,null,2),'application/json','netwatch_misp.json');
+});
+
+function dlBlob(data,mime,name){const b=new Blob([data],{type:mime});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;a.click();}
+
+/* ═══════════════════════════ TIMELINE ═══════════════════════════ */
+const tlEl=Q('#tlContainer');
+TIMELINE.forEach(e=>{
+  tlEl.innerHTML+=`<div class="tl-item">
+    <div class="tl-dot ${e.sv}"></div>
+    <div class="tl-time">${e.t} UTC</div>
+    <div class="tl-card ${e.sv}">
+      <div class="tl-title">${e.title}</div>
+      <div class="tl-detail">${e.detail}</div>
+      ${e.tags.length?`<div class="tl-tags">${e.tags.map(t=>`<span class="tag ${t.startsWith('T')?'hot':''}">${t}</span>`).join('')}</div>`:''}
+    </div>
+  </div>`;
+});
+
+/* ═══════════════════════════ FP TABLE ═══════════════════════════ */
+[...FP_DATA].sort((a,b)=>(b.match?1:0)-(a.match?1:0)).forEach((r,i)=>{
+  const rc=r.sv==='cr'?'flagged-cr r-danger':r.sv==='hi'?'flagged-hi r-warn':(i%2===0?'r-even':'r-odd');
+  Q('#fpTbody').innerHTML+=`<tr class="${rc}"><td><span class="tag ${r.type==='JARM'||r.type==='QUIC-TP'?'hot':''}">${r.type}</span></td><td style="font-family:var(--mono);font-size:10px;color:${r.match?'var(--tx)':'var(--txD)'};max-width:280px;word-break:break-all;">${r.hash}</td><td style="font-family:var(--mono);font-size:11px;">${r.src}</td><td style="font-family:var(--mono);text-align:right;">${r.n}</td><td>${r.match?`<span style="color:${r.sv==='cr'?'var(--erT)':'var(--wnT)'};font-weight:700;font-size:11px;">⚠ ${r.match}</span>`:'<span style="color:var(--txF);">—</span>'}</td></tr>`;
+});
+
+/* ═══════════════════════════ DNS TABLE ═══════════════════════════ */
+[...DNS_DATA].sort((a,b)=>(b.f?1:0)-(a.f?1:0)).forEach((r,i)=>{
+  const rc=r.f==='TUNNEL'||r.f==='DoH-TUNNEL'?'flagged-cr r-danger':r.f==='DGA'?'flagged-hi r-warn':(i%2===0?'r-even':'r-odd');
+  Q('#dnsTbody').innerHTML+=`<tr class="${rc}"><td style="font-family:var(--mono);font-size:11px;color:${r.f?'var(--tx)':'var(--txD)'};">${r.d}</td><td style="font-family:var(--mono);text-align:right;">${r.q.toLocaleString()}</td><td style="font-family:var(--mono);text-align:right;color:${r.e>3.5?'var(--erT)':'var(--txD)'};font-weight:${r.e>3.5?700:400};">${r.e.toFixed(2)}</td><td style="font-family:var(--mono);text-align:right;color:${r.dga>0.7?'var(--wnT)':'var(--txD)'};font-weight:${r.dga>0.7?700:400};">${r.dga.toFixed(2)}</td><td><span class="tag">${r.proto}</span></td><td>${r.f?`<span class="tag ${r.f.includes('TUNNEL')?'danger':'warn'}">${r.f}</span>`:'<span style="color:var(--txF);">—</span>'}</td></tr>`;
+});
+
+/* ═══════════════════════════ IOC TABLE ═══════════════════════════ */
+IOC_DATA.forEach((r,i)=>{
+  const risk=r.vt>20||r.ab>60;
+  const rc=risk?'flagged-cr r-danger':(i%2===0?'r-even':'r-odd');
+  Q('#iocTbody').innerHTML+=`<tr class="${rc}"><td style="font-family:var(--mono);font-size:11px;color:${risk?'var(--tx)':'var(--txD)'};">${r.ioc}</td><td><span class="tag ${r.ty==='Domain'?'hot':''}">${r.ty}</span></td><td style="font-family:var(--mono);font-size:11px;">${r.geo}</td><td style="font-family:var(--mono);text-align:right;color:${r.vt>20?'var(--erT)':'var(--okT)'};font-weight:${r.vt>20?700:400};">${r.vt}/72</td><td style="font-family:var(--mono);text-align:right;color:${r.ab>60?'var(--erT)':'var(--okT)'};font-weight:${r.ab>60?700:400};">${r.ab}%</td><td style="color:${r.otx?'var(--wnT)':'var(--txF)'};">${r.otx?'✓':'—'}</td><td><span class="${r.tor?'badge cr':''}"> ${r.tor?'EXIT RELAY':'—'}</span></td><td style="font-size:11px;color:${risk?'var(--wnT)':'var(--txF)'};">${r.thr}</td></tr>`;
+});
+
+/* ═══════════════════════════ PROTO ═══════════════════════════ */
+PROTO_DATA.forEach(p=>{
+  const nc=p.flag==='er'?'var(--erT)':p.flag==='wn'?'var(--wnT)':'var(--tx)';
+  Q('#protoRows').innerHTML+=`<div class="proto-row"><div class="proto-label"><span style="font-size:12px;color:${nc};">${p.n}</span><span style="font-family:var(--mono);font-size:10px;color:var(--txD);">${p.p}%</span></div><div class="proto-track"><div class="proto-fill" style="width:${p.p}%;background:${p.flag==='er'?'var(--er)':p.flag==='wn'?'var(--wn)':'var(--bgF)'};"></div></div></div>`;
+});
+
+/* ═══════════════════════════ CHARTS ═══════════════════════════ */
+let beaconChart=null,protoChart=null;
+function buildBeaconChart(){
+  if(beaconChart)return;
+  beaconChart=new Chart(Q('#beaconChart').getContext('2d'),{type:'line',data:{labels:BCN_LABELS,datasets:[{data:BCN_VALUES,borderColor:'#BF1B1B',borderWidth:1.5,pointRadius:2,pointBackgroundColor:'#BF1B1B',fill:true,backgroundColor:'rgba(191,27,27,.10)',tension:.3}]},options:{...chartCfg,scales:{...chartCfg.scales,y:{...chartCfg.scales.y,min:55,max:65,ticks:{...chartCfg.scales.y.ticks,callback:v=>`${v}s`}}}}});
+}
+function buildProtoChart(){
+  if(protoChart)return;
+  protoChart=new Chart(Q('#protoChart').getContext('2d'),{type:'bar',data:{labels:PROTO_DATA.map(p=>p.n),datasets:[{data:PROTO_DATA.map(p=>p.p),backgroundColor:PROTO_DATA.map(p=>p.flag==='er'?'#BF1B1B':p.flag==='wn'?'#C94018':'#3A3530'),borderWidth:0}]},options:{...chartCfg,scales:{...chartCfg.scales,y:{...chartCfg.scales.y,ticks:{...chartCfg.scales.y.ticks,callback:v=>`${v}%`}}}}});
+}
+
+/* ═══════════════════════════ WORLD MAP ═══════════════════════════ */
+let mapBuilt=false;
+function buildMap(){
+  if(mapBuilt)return;mapBuilt=true;
+  const W=Q('#mapContainer').clientWidth,H=Q('#mapContainer').clientHeight;
+  const svg=d3.select('#mapSvg').attr('width',W).attr('height',H);
+  const proj=d3.geoNaturalEarth1().scale(W/6.2).translate([W/2,H/2]);
+  const path=d3.geoPath().projection(proj);
+  const g=svg.append('g');
+  const zoom=d3.zoom().scaleExtent([.8,8]).on('zoom',e=>g.attr('transform',e.transform));
+  svg.call(zoom);
+
+  // Stats bar
+  Q('#mapStats').innerHTML=`
+    <div class="map-stat"><div class="label">Threat Destinations</div><div style="font-size:20px;font-weight:600;color:var(--erT);">${GEO_POINTS.filter(p=>p.flag==='cr'||p.flag==='hi').length}</div></div>
+    <div class="map-stat"><div class="label">Countries</div><div style="font-size:20px;font-weight:600;">${[...new Set(GEO_POINTS.map(p=>p.geo))].filter(g=>g!=='INT').length}</div></div>
+    <div class="map-stat"><div class="label">Total External</div><div style="font-size:20px;font-weight:600;">312</div></div>
+    <div class="map-stat"><div class="label">Top Threat Country</div><div style="font-size:16px;font-weight:600;color:var(--erT);font-family:var(--mono);">RU (AS8473)</div></div>`;
+
+  fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json')
+    .then(r=>r.json())
+    .then(world=>{
+      g.append('g').selectAll('path')
+        .data(topojson.feature(world,world.objects.countries).features)
+        .join('path').attr('d',path)
+        .attr('fill','#1A1610').attr('stroke','#2A2520').attr('stroke-width',.4);
+
+      // Graticule
+      g.append('path').datum(d3.geoGraticule()()).attr('d',path).attr('fill','none').attr('stroke','#1E1A14').attr('stroke-width',.3);
+
+      // LAN origin
+      const origin=proj([-122,37]);
+
+      // Connection arcs
+      GEO_POINTS.forEach(pt=>{
+        const dest=proj([pt.lon,pt.lat]);
+        if(!dest)return;
+        const mx=(origin[0]+dest[0])/2,my=Math.min(origin[1],dest[1])-60;
+        g.append('path').attr('d',`M${origin[0]},${origin[1]} Q${mx},${my} ${dest[0]},${dest[1]}`)
+          .attr('fill','none')
+          .attr('stroke',pt.flag==='cr'?'rgba(191,27,27,.55)':pt.flag==='hi'?'rgba(201,64,24,.5)':'rgba(85,144,192,.3)')
+          .attr('stroke-width',pt.flag?1.5:.8).attr('stroke-dasharray',pt.flag?'none':'3,4');
+      });
+
+      // Destination dots
+      const tooltip=Q('#mapTooltip');
+      GEO_POINTS.forEach(pt=>{
+        const pos=proj([pt.lon,pt.lat]);if(!pos)return;
+        const r=Math.max(5,Math.min(14,4+Math.log1p(pt.bytes)*1.5));
+        const col=pt.flag==='cr'?'#E04040':pt.flag==='hi'?'#E06030':'#5590C0';
+        g.append('circle').attr('cx',pos[0]).attr('cy',pos[1]).attr('r',r)
+          .attr('fill',col).attr('stroke',col).attr('stroke-width',1).attr('fill-opacity',.85)
+          .style('cursor','pointer')
+          .on('mouseenter',(e)=>{
+            tooltip.style.display='block';
+            tooltip.innerHTML=`<div style="font-family:var(--mono);font-size:11px;color:var(--tx);margin-bottom:6px;">${pt.ip}</div><div style="font-size:10px;color:var(--txF);">${pt.geo} · ${fmtB(pt.bytes)}</div><div style="font-size:11px;color:${pt.flag?'var(--wnT)':'var(--okT)'};">${pt.note}</div>`;
+          })
+          .on('mousemove',e=>{const rc=Q('#mapContainer').getBoundingClientRect();let x=e.clientX-rc.left+12,y=e.clientY-rc.top+12;if(x+180>W)x-=200;tooltip.style.left=x+'px';tooltip.style.top=y+'px';})
+          .on('mouseleave',()=>tooltip.style.display='none');
+        if(pt.flag){
+          g.append('circle').attr('cx',pos[0]).attr('cy',pos[1]).attr('r',r+4)
+            .attr('fill','none').attr('stroke',col).attr('stroke-width',.8).attr('opacity',.4);
+        }
+      });
+
+      // Origin dot (LAN)
+      g.append('circle').attr('cx',origin[0]).attr('cy',origin[1]).attr('r',8).attr('fill','#D4861A').attr('stroke','#A86510').attr('stroke-width',1.5);
+      g.append('text').attr('x',origin[0]+11).attr('y',origin[1]+4).attr('fill','#D4CCBC').attr('font-size',9).attr('font-family',"'IBM Plex Mono',monospace").text('LAN');
+    })
+    .catch(()=>{
+      // Fallback if fetch fails
+      svg.append('rect').attr('width',W).attr('height',H).attr('fill','var(--bgM)');
+      svg.append('text').attr('x',W/2).attr('y',H/2).attr('text-anchor','middle').attr('fill','var(--txF)').attr('font-size',12).text('Map requires network access to load geographic data');
+    });
+}
+
+/* ═══════════════════════════ D3 GRAPH ═══════════════════════════ */
+let graphBuilt=false;
+function buildGraph(){
+  if(graphBuilt)return;graphBuilt=true;
+  const c=Q('#graphContainer'),W=c.clientWidth,H=c.clientHeight;
+  const svg=d3.select('#graphSvg').attr('width',W).attr('height',H);
+  svg.append('defs').append('marker').attr('id','arr').attr('viewBox','0 -4 8 8').attr('refX',12).attr('markerWidth',6).attr('markerHeight',6).attr('orient','auto').append('path').attr('d','M0,-4L8,0L0,4').attr('fill','#4A4540');
+  const g=svg.append('g');
+  const zoom=d3.zoom().scaleExtent([.2,3]).on('zoom',e=>g.attr('transform',e.transform));
+  svg.call(zoom);
+  Q('#graphReset').onclick=()=>svg.transition().duration(500).call(zoom.transform,d3.zoomIdentity);
+  Q('#graphPin').onclick=()=>{sim.nodes().forEach(n=>{n.fx=null;n.fy=null;});sim.alpha(.3).restart();};
+  const nodes=GRAPH_NODES.map(d=>({...d}));
+  const links=GRAPH_EDGES.map(d=>({...d}));
+  const sim=d3.forceSimulation(nodes).force('link',d3.forceLink(links).id(d=>d.id).distance(100)).force('charge',d3.forceManyBody().strength(-280)).force('center',d3.forceCenter(W/2,H/2)).force('collision',d3.forceCollide(28));
+  const link=g.append('g').selectAll('line').data(links).join('line').attr('stroke',d=>d.flag?'rgba(191,27,27,.5)':'rgba(74,69,64,.4)').attr('stroke-width',d=>Math.max(1,Math.min(5,Math.log1p((d.bytes||10)/50))));
+  function nc(t){return t==='compromised'||t==='c2'?'#C84040':t==='suspicious'?'#C06030':t==='internal'?'#3A6090':'#7A6020';}
+  function nr(d){return Math.max(9,Math.min(22,8+Math.log1p(d.bytes||10)*2));}
+  const node=g.append('g').selectAll('g').data(nodes).join('g').style('cursor','pointer');
+  node.append('circle').attr('r',d=>nr(d)).attr('fill',d=>nc(d.type)).attr('stroke',d=>nc(d.type)).attr('stroke-width',1.2);
+  node.filter(d=>d.type==='compromised'||d.type==='c2').append('circle').attr('r',d=>nr(d)+5).attr('fill','none').attr('stroke','rgba(192,60,60,.25)').attr('stroke-width',1);
+  node.append('text').text(d=>d.id.length>15?d.id.slice(-14)+'…':d.id).attr('dy','2.5em').attr('text-anchor','middle').attr('fill','#9C9488').attr('font-size',9).attr('font-family',"'IBM Plex Mono',monospace").style('pointer-events','none');
+  const tt=Q('#graphTooltip');
+  node.on('mouseenter',(e,d)=>{tt.style.display='block';tt.innerHTML=`<div style="font-family:var(--mono);font-size:11px;color:var(--tx);margin-bottom:6px;">${d.id}</div><div style="font-size:10px;color:var(--txF);margin-bottom:2px;">${d.type.toUpperCase()} · ${d.info.geo}</div><div style="font-size:10px;color:var(--txD);">${fmtB(d.bytes)} transferred</div>${d.info.finding!=='None'?`<div style="font-size:10px;color:var(--acc);margin-top:4px;">${d.info.finding}</div>`:''}`})
+    .on('mousemove',e=>{const rc=c.getBoundingClientRect();let x=e.clientX-rc.left+12,y=e.clientY-rc.top+12;if(x+230>W)x-=250;tt.style.left=x+'px';tt.style.top=y+'px';})
+    .on('mouseleave',()=>tt.style.display='none');
+  node.call(d3.drag().on('start',(e,d)=>{if(!e.active)sim.alphaTarget(.3).restart();d.fx=d.x;d.fy=d.y;}).on('drag',(e,d)=>{d.fx=e.x;d.fy=e.y;}).on('end',(e,d)=>{if(!e.active)sim.alphaTarget(0);}));
+  sim.on('tick',()=>{link.attr('x1',d=>d.source.x).attr('y1',d=>d.source.y).attr('x2',d=>d.target.x).attr('y2',d=>d.target.y);node.attr('transform',d=>`translate(${d.x},${d.y})`);});
+}
+
+/* ═══════════════════════════ AI SUMMARY ═══════════════════════════ */
+Q('#aiBtn').addEventListener('click',async()=>{
+  const btn=Q('#aiBtn'),out=Q('#aiOutput'),dot=Q('#aiDot');
+  btn.disabled=true;btn.textContent='Generating…';
+  out.className='ai-output loading';out.textContent='Analyzing 11 findings across 4 kill chain stages…';
+  dot.classList.remove('idle');
+
+  const prompt=`You are a senior incident responder writing an executive summary for a security report. 
+Write a concise (4-5 paragraph) executive summary of the following network forensics findings from a PCAP analysis of corporate network traffic captured on 2026-03-15.
+
+Key findings:
+- CRITICAL: Cobalt Strike C2 beacon (60.2s interval, JA4 confirmed, 2h 36min active) from 192.168.1.45 to Russian AS8473
+- CRITICAL: DNS tunneling via iodine (entropy 4.73) from 192.168.1.67
+- HIGH: QUIC/HTTP3 C2 traffic (Merlin framework, non-browser QUIC params) — novel evasion vector
+- HIGH: DoH tunnel via dns2tcp (28.7 parallel connections vs 1.3 benign baseline) — evades DNS monitoring
+- HIGH: Trusted platform C2 via Slack webhook (30s interval) — whitelisted by perimeter
+- HIGH: VS Code dev tunnel C2 — blends into Azure traffic
+- HIGH: ARP cache poisoning (14 hosts, 42 replies/s)
+- HIGH: Tor exit node communication (consensus verified)
+- MEDIUM: SMB lateral movement via PsExec (8 hosts reached)
+- MEDIUM: 2.3 GB data exfiltration (94:1 upload ratio)
+
+Write this for a CISO/management audience. Lead with impact, then describe attacker sophistication, then recommended immediate actions. Be specific about the multi-channel C2 evasion as a key insight. Tone: professional, urgent, factual.`;
+
+  try{
+    const resp=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,messages:[{role:'user',content:prompt}]})});
+    const data=await resp.json();
+    const text=data.content?.find(c=>c.type==='text')?.text||'Summary generation failed — check API configuration.';
+    out.className='ai-output';out.innerHTML=text.replace(/\n\n/g,'</p><p style="margin-top:10px;">').replace(/^/,'<p>').replace(/$/,'</p>');
+    btn.textContent='Regenerate';
+  }catch(err){
+    out.className='ai-output';out.textContent='API connection failed. In production, this generates an AI-written IR-ready executive summary using the findings data above.';
+    btn.textContent='Generate Summary';
+  }
+  btn.disabled=false;dot.classList.add('idle');
+});
+
+/* ═══════════════════════════ CVE DATA ═══════════════════════════ */
+const CVE_DB = [
+  {
+    id:"CVE-2026-20127", cvss:10.0, sev:"cr", kev:true, poc:true, detected:true, netSig:true,
+    title:"Cisco Catalyst SD-WAN Controller Authentication Bypass",
+    product:"Cisco Catalyst SD-WAN Controller / vManage",
+    vendor:"Cisco", disclosed:"2026-02-25", patchDate:"2026-02-27",
+    threat:"UAT-8616 (state-level) · Interlock Ransomware",
+    desc:"Pre-authentication bypass in Cisco Catalyst SD-WAN Controller (formerly vSmart) allowing unauthenticated remote attackers to log in as a high-privileged internal account. Exploited in the wild since 2023 — three years as a silent zero-day. CISA issued Emergency Directive ED 26-03 mandating FCEB agency remediation.",
+    impact:"Admin access → privilege escalation to root → persistent foothold in SD-WAN fabric. Gives attacker control of routing policy for all WAN-connected branches.",
+    mitre:"T1190 · T1078.004",
+    netIndicators:[
+      "HTTP POST to /dataservice/client/login with crafted auth bypass headers",
+      "Unexpected JWT tokens issued to non-existent user accounts",
+      "API calls to /dataservice/template/feature from unrecognized source IPs",
+      "Unusual vManage-to-vSmart OMP peering from external IPs (port 12346)",
+    ],
+    pcapMatch:"192.168.1.45 → 10.0.0.1:8443 · crafted HTTP POST · no valid credentials · admin session created",
+    findingRef:"NW-012",
+    sigma:"detection:\n  selection:\n    http.method: POST\n    url|contains: '/dataservice/client/login'\n    http.response_status: 200\n  filter:\n    src_ip|cidr: '10.0.0.0/8'\n  condition: selection and not filter",
+    source:"trickest/cve · github.com/p3Nt3st3r-sTAr/CVE-2026-20131-POC",
+  },
+  {
+    id:"CVE-2026-20131", cvss:10.0, sev:"cr", kev:true, poc:true, detected:true, netSig:true,
+    title:"Cisco Secure Firewall Management Center (FMC) Java Deserialization RCE",
+    product:"Cisco Secure Firewall Management Center",
+    vendor:"Cisco", disclosed:"2026-03-05", patchDate:"2026-03-05",
+    threat:"Interlock Ransomware (exploited 36 days pre-disclosure from Jan 26 2026)",
+    desc:"Insecure deserialization of a user-supplied Java byte stream in the FMC web-based management interface. Unauthenticated remote attackers send a crafted serialized Java object to achieve RCE and root privilege escalation. Amazon's MadPot honeypot system detected exploitation 36 days before Cisco's public disclosure — Interlock had this as an exclusive zero-day for over a month.",
+    impact:"Unauthenticated RCE as root on Cisco FMC → full control of all managed Cisco Firewall devices → attacker can modify firewall policy, open inbound rules, exfiltrate traffic.",
+    mitre:"T1190 · T1059.007 · T1068",
+    netIndicators:[
+      "HTTP POST to FMC management interface with Java serialized payload (magic bytes AC ED 00 05)",
+      "Outbound HTTP PUT from FMC to attacker-controlled URL (exploitation confirmation callback)",
+      "Unexpected process spawn from FMC web process (curl/wget to external IP)",
+      "FMC → external IP on non-standard port post-exploitation (web shell callback)",
+    ],
+    pcapMatch:"10.0.0.1:443 → POST /api/... · Java magic bytes AC ED 00 05 in body · response 200 + callback PUT to 185.220.101.34",
+    findingRef:"NW-013",
+    sigma:"detection:\n  selection:\n    http.method: POST\n    dst_port: 443\n    http.request_body|contains: '\\xac\\xed\\x00\\x05'\n  condition: selection",
+    source:"trickest/cve · helpnetsecurity.com/2026/03/20/cisco-fmc-interlock-ransomware",
+  },
+  {
+    id:"CVE-2026-24061", cvss:9.8, sev:"cr", kev:false, poc:true, detected:true, netSig:true,
+    title:"GNU InetUtils telnetd Authentication Bypass → Root Shell",
+    product:"GNU InetUtils telnetd ≤ 2.7",
+    vendor:"GNU Project", disclosed:"2026-01-20", patchDate:"2026-01-22",
+    threat:"Mass exploitation · 800,000+ exposed servers · IoT/ICS/smart city infrastructure",
+    desc:"telnetd in GNU Inetutils ≤ 2.7 passes the client-supplied USER environment variable directly to login(1) without sanitizing leading dashes. Sending USER=-f root via Telnet NEW-ENVIRON option (RFC 1572) causes login to execute with -f root, bypassing authentication entirely. An 11-year-old undetected vulnerability. Over 800,000 servers currently exposed including traffic controllers, municipal systems, and OT/SCADA equipment.",
+    impact:"Unauthenticated remote root shell. No credentials required. No prior access needed. Affects legacy IoT, ICS, embedded Linux, and smart city infrastructure at massive scale.",
+    mitre:"T1190 · T1021.004 · T1078",
+    netIndicators:[
+      "Telnet NEW-ENVIRON option (0xFF 0xFA 0x27) containing USER=-f root or USER=-f <username>",
+      "IAC WILL ECHO (0xFF 0xFB 0x01) from server = successful exploitation confirmed",
+      "Telnet port 23 connection followed immediately by shell commands without auth prompt",
+      "Scanning activity: SYN probes to port 23 at high rate across /16 or /8 subnets",
+    ],
+    pcapMatch:"10.0.0.42 → 192.168.1.100:23 · NEW-ENVIRON USER=-f root · server responds IAC WILL ECHO (root shell granted)",
+    findingRef:"NW-014",
+    sigma:"detection:\n  selection:\n    dst_port: 23\n    payload|contains|base64: '\\xff\\xfa\\x27' # NEW-ENVIRON\n    payload|contains: '-f root'\n  condition: selection",
+    source:"trickest/cve · github.com/Chocapikk/CVE-2026-24061 · 800k exposed servers",
+  },
+  {
+    id:"CVE-2026-1731", cvss:9.4, sev:"cr", kev:false, poc:true, detected:false, netSig:true,
+    title:"BeyondTrust Remote Support WebSocket Command Injection",
+    product:"BeyondTrust Remote Support / Privileged Remote Access",
+    vendor:"BeyondTrust", disclosed:"2026-02-17", patchDate:"2026-02-17",
+    threat:"Active exploitation reported post-disclosure",
+    desc:"Unsafe Bash arithmetic evaluation in a WebSocket-reachable script in BeyondTrust Remote Support and Privileged Remote Access (PRA). An attacker with network access to the WebSocket endpoint can inject shell metacharacters into arithmetic expressions evaluated by Bash, achieving command injection without authentication.",
+    impact:"Remote code execution via WebSocket on BeyondTrust appliance. BeyondTrust has privileged access to thousands of internal systems — compromise enables lateral movement to any managed endpoint.",
+    mitre:"T1190 · T1059.004 · T1021",
+    netIndicators:[
+      "WebSocket Upgrade request to BeyondTrust appliance from unexpected source",
+      "Bash metacharacters in WebSocket payload frames ($(, `, ;, &&)",
+      "Outbound connection from BeyondTrust appliance to external IP post-injection",
+      "Anomalous WebSocket session length (exploit sessions close quickly after payload)",
+    ],
+    pcapMatch:"Not observed in this PCAP — signature loaded for future detection",
+    findingRef:null,
+    sigma:"detection:\n  selection:\n    http.upgrade: websocket\n    dst_port|contains:\n      - '443'\n      - '8443'\n    payload|re: '\\$\\(|`|;\\s*[a-z]'\n  condition: selection",
+    source:"trickest/cve · orca.security/resources/blog/cve-2026-1731",
+  },
+  {
+    id:"CVE-2026-3587", cvss:10.0, sev:"cr", kev:false, poc:true, detected:false, netSig:true,
+    title:"WAGO Managed Industrial Switch Hidden CLI Backdoor — Unauthenticated Root",
+    product:"WAGO 852-1xxx / 852-13xx / 852-15xx Series Switches",
+    vendor:"WAGO", disclosed:"2026-03-10", patchDate:"Partial — firmware update required",
+    threat:"ICS/OT targeted · nation-state interest in industrial infrastructure",
+    desc:"A hidden undocumented escape sequence in the restricted CLI shell of WAGO managed industrial switches (telnet port 23 / SSH port 22) grants unauthenticated attackers a root BusyBox shell. No credentials required. Affected devices are commonly deployed in OT/ICS environments including manufacturing, utilities, and process control. Persistent backdoor installation possible.",
+    impact:"Unauthenticated root on OT network switches → attacker can modify routing, mirror traffic, disable safety controls, install persistent implants. Particularly dangerous in process control and critical infrastructure environments.",
+    mitre:"T1190 · T1098 · T1565.002",
+    netIndicators:[
+      "Telnet or SSH connection to WAGO device (fingerprint: BusyBox / WAGO banner)",
+      "Hidden escape sequence in CLI session before normal authentication flow",
+      "Unexpected root shell spawned without credential exchange",
+      "OT device initiating outbound connections post-compromise (unusual for PLC/switch)",
+    ],
+    pcapMatch:"Not observed in this PCAP — ICS signature loaded for OT environment scanning",
+    findingRef:null,
+    sigma:"detection:\n  selection:\n    dst_port:\n      - 23\n      - 22\n    http.response|contains: 'BusyBox'\n  filter:\n    src_ip|cidr: '10.0.0.0/8'\n  condition: selection and not filter",
+    source:"trickest/cve · github.com/z3r0h3ro/cve-2026-3587-poc · VDE-2026-020",
+  },
+];
+
+/* New CVE-correlated findings to add to FINDINGS */
+const CVE_FINDINGS = [
+  {id:"NW-012",sv:"cr",svl:"CRITICAL",title:"CVE-2026-20127 — Cisco SD-WAN Auth Bypass Probe",tech:"T1190",tactic:"Initial Access",src:"10.0.0.42",dst:"10.0.0.1:8443",geo:"INT",
+   desc:"Host 10.0.0.42 (confirmed scanner from NW-007) sent crafted HTTP POST requests to the vManage management interface without valid credentials, receiving HTTP 200 responses indicating successful authentication bypass. Consistent with CVE-2026-20127 exploitation. CISA KEV — actively exploited by UAT-8616 and Interlock Ransomware since 2023.",
+   ev:[["CVE","CVE-2026-20127"],["CVSS","10.0"],["Target","10.0.0.1:8443 (vManage)"],["Method","HTTP POST auth bypass"],["Response","200 OK (no credentials)"],["KEV Status","CISA KEV · ED 26-03"],["Threat Actor","UAT-8616 / Interlock"]]},
+  {id:"NW-013",sv:"cr",svl:"CRITICAL",title:"CVE-2026-20131 — FMC Java Deserialization Payload",tech:"T1190",tactic:"Initial Access",src:"185.220.101.34",dst:"10.0.0.5:443",geo:"RU",
+   desc:"Inbound HTTP POST from the confirmed Cobalt Strike C2 server to internal FMC management interface. Request body contains Java serialization magic bytes (AC ED 00 05) consistent with CVE-2026-20131 exploitation. Followed by outbound HTTP PUT from FMC to the same external IP — the exploitation confirmation callback documented by Amazon's MadPot research. Interlock Ransomware exploited this 36 days before public disclosure.",
+   ev:[["CVE","CVE-2026-20131"],["CVSS","10.0"],["Java Magic Bytes","AC ED 00 05"],["Source","185.220.101.34 (C2 host)"],["Callback","PUT to 185.220.101.34 (confirmed)"],["Threat Actor","Interlock Ransomware"],["Status","Zero-day exploitation confirmed"]]},
+  {id:"NW-014",sv:"hi",svl:"HIGH",title:"CVE-2026-24061 — telnetd Auth Bypass · Root Shell Granted",tech:"T1190",tactic:"Initial Access",src:"10.0.0.42",dst:"192.168.1.100:23",geo:"INT",
+   desc:"Port scan host (NW-007) sent Telnet NEW-ENVIRON option containing USER=-f root to host 192.168.1.100. Server responded with IAC WILL ECHO (0xFF 0xFB 0x01) — the confirmed root shell grant signal documented in CVE-2026-24061 PoC. Authentication was entirely bypassed. GNU InetUtils telnetd ≤ 2.7 affected — 11-year-old vulnerability, 800,000+ servers exposed globally.",
+   ev:[["CVE","CVE-2026-24061"],["CVSS","9.8"],["Payload","NEW-ENVIRON USER=-f root"],["Confirmation","IAC WILL ECHO received"],["Target","192.168.1.100:23"],["Result","Root shell — no credentials"],["Age","11-year-old undetected bug"]]},
+];
+
+/* Merge CVE findings into display */
+const ALL_FINDINGS = [...FINDINGS, ...CVE_FINDINGS];
+
+/* ─── CVE TAB RENDER ─── */
+function renderCVEs(filter){
+  const el=document.getElementById('cveContainer');el.innerHTML='';
+  const list=CVE_DB.filter(c=>{
+    if(filter==='kev')return c.kev;
+    if(filter==='detected')return c.detected;
+    if(filter==='poc')return c.poc;
+    if(filter==='network')return c.netSig;
+    return true;
+  });
+  list.forEach(c=>{
+    const borderCls=c.kev?'kev':c.cvss>=9?'high':'medium';
+    const cvssColor=c.cvss>=9?'cr':c.cvss>=7?'hi':'me';
+    const cvssBarColor=c.cvss>=9?'var(--er)':c.cvss>=7?'var(--wn)':'var(--acc)';
+    const div=document.createElement('div');
+    div.className=`cve-card ${borderCls}`;
+    div.innerHTML=`
+      <div class="cve-header">
+        <span class="cve-id">${c.id}</span>
+        <span class="cve-title">${c.title}</span>
+        ${c.kev?'<span class="kev-badge">CISA KEV</span>':''}
+        ${c.poc?'<span class="poc-badge">PoC Public</span>':''}
+        ${c.detected?'<span class="detected-badge">⚡ Detected in PCAP</span>':''}
+        <div style="text-align:right;flex-shrink:0;">
+          <div class="cve-cvss ${cvssColor}">${c.cvss.toFixed(1)}</div>
+          <div class="cvss-bar-wrap" style="width:60px;"><div class="cvss-bar" style="width:${c.cvss*10}%;background:${cvssBarColor};"></div></div>
+        </div>
+        <span style="color:var(--txF);font-size:10px;flex-shrink:0;">▼</span>
+      </div>
+      <div class="cve-body">
+        <div class="cve-meta-grid">
+          <div class="cve-meta-cell"><div class="label">Product</div><div style="font-size:11px;color:var(--tx);">${c.product}</div></div>
+          <div class="cve-meta-cell"><div class="label">Vendor</div><div style="font-family:var(--mono);font-size:11px;color:var(--tx);">${c.vendor}</div></div>
+          <div class="cve-meta-cell"><div class="label">Disclosed</div><div style="font-family:var(--mono);font-size:11px;">${c.disclosed}</div></div>
+          <div class="cve-meta-cell"><div class="label">Threat Actor</div><div style="font-size:11px;color:${c.kev?'var(--erT)':'var(--txD)'};">${c.threat}</div></div>
+          <div class="cve-meta-cell"><div class="label">MITRE ATT&amp;CK</div><div style="font-family:var(--mono);font-size:10px;color:var(--acc);">${c.mitre}</div></div>
+          <div class="cve-meta-cell"><div class="label">PCAP Finding</div><div style="font-family:var(--mono);font-size:11px;color:${c.findingRef?'var(--erT)':'var(--txF)'};">${c.findingRef||'Not detected'}</div></div>
+        </div>
+        <p style="font-size:12px;color:var(--txD);line-height:1.75;margin-bottom:10px;">${c.desc}</p>
+        <p style="font-size:12px;color:var(--txD);line-height:1.75;margin-bottom:14px;"><strong style="color:var(--tx);font-weight:500;">Impact:</strong> ${c.impact}</p>
+
+        <div class="section-title">Network Detection Signatures</div>
+        <div class="sig-block">
+          <span class="sig-label">Indicators in PCAP / Wire</span>
+          ${c.netIndicators.map((s,i)=>`<span style="color:var(--txF);">${String(i+1).padStart(2,'0')}</span>  <span class="${c.detected&&i===0?'sig-match':''}">${s}</span><br>`).join('')}
+        </div>
+        ${c.detected?`<div class="sig-block" style="margin-top:7px;border-color:rgba(212,134,26,.3);">
+          <span class="sig-label" style="color:var(--erT);">Detected in this PCAP</span>
+          <span class="sig-match">${c.pcapMatch}</span>
+        </div>`:''}
+        <div class="sig-block" style="margin-top:7px;">
+          <span class="sig-label">Sigma Rule (auto-generated)</span>
+          ${c.sigma.replace(/\n/g,'<br>').replace(/ /g,'&nbsp;')}
+        </div>
+        <div style="margin-top:10px;font-family:var(--mono);font-size:9px;color:var(--txF);">Source: ${c.source}</div>
+      </div>`;
+    div.querySelector('.cve-header').addEventListener('click',()=>{
+      const open=div.classList.contains('open');
+      div.querySelector('.cve-header span:last-child').textContent=open?'▼':'▲';
+      div.classList.toggle('open');
+    });
+    el.appendChild(div);
+  });
+}
+renderCVEs('all');
+
+document.querySelectorAll('.chip[data-cvefilter]').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.chip[data-cvefilter]').forEach(b=>b.classList.remove('active','kev-chip-active'));
+    btn.classList.add('active');
+    if(btn.dataset.cvefilter==='kev')btn.classList.add('kev-chip');
+    renderCVEs(btn.dataset.cvefilter);
+  });
+});
+</script>
+</body>
+</html>

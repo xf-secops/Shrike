@@ -77,14 +77,14 @@ REBIND_WINDOW_S  = 300   # Max seconds between phase-1 and phase-2 resolutions
 
 # Sigma rule
 SIGMA_DNS_REBINDING = """title: DNS Rebinding Attack — Public-to-Private IP Resolution Flip
-id: netwatch-T1557-dns-rebinding
+id: shrike-T1557-dns-rebinding
 status: experimental
 description: >
   Detects DNS rebinding attacks: a domain first resolves to a public IP
   with a short TTL, then re-resolves to an RFC 1918 private address.
   The browser treats the domain as same-origin and forwards attacker
   JavaScript requests to internal network resources.
-author: Netwatch / fevra.dev
+author: Shrike / fevra.dev
 date: 2026/03/29
 references:
   - https://attack.mitre.org/techniques/T1557/

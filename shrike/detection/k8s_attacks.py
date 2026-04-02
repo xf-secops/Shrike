@@ -142,13 +142,13 @@ K8S_ATTACKER_UAS = [
 
 # Sigma rules
 SIGMA_ETCD_ACCESS = """title: Direct etcd Access from Non-API-Server
-id: netwatch-T1552.007-etcd-direct
+id: shrike-T1552.007-etcd-direct
 status: experimental
 description: >
   Direct access to etcd (TCP/2379) from a host that is not the
   Kubernetes API server. etcd contains all cluster state including
   secret values in base64. Direct access bypasses RBAC and audit logging.
-author: Netwatch / fevra.dev
+author: Shrike / fevra.dev
 date: 2026/03/29
 logsource:
   category: network
@@ -165,13 +165,13 @@ tags:
 """
 
 SIGMA_KUBELET_EXEC = """title: Unauthenticated Kubelet Exec
-id: netwatch-T1609-kubelet-exec
+id: shrike-T1609-kubelet-exec
 status: experimental
 description: >
   HTTP POST to /exec/ on kubelet API (TCP/10250 or 10255) from
   a non-API-server IP. Direct kubelet exec bypasses K8s RBAC and
   provides RCE on the node.
-author: Netwatch / fevra.dev
+author: Shrike / fevra.dev
 date: 2026/03/29
 logsource:
   category: network

@@ -50,13 +50,13 @@ ISN_MIN_SAMPLES    = 10
 ISN_ENTROPY_THRESHOLD = 3.5  # Expected ~8 bits for random; < 3.5 = patterned
 
 SIGMA_TIMING_COVERT = """title: Network Timing Covert Channel — Non-Poisson IPT
-id: netwatch-T1205-timing-covert-channel
+id: shrike-T1205-timing-covert-channel
 status: experimental
 description: >
   Inter-Packet Timing distribution does not match a Poisson process
   (KS test rejection) and shows multiple discrete timing peaks,
   consistent with data encoding in packet delays.
-author: Netwatch / fevra.dev
+author: Shrike / fevra.dev
 date: 2026/03/29
 level: high
 tags:
@@ -65,13 +65,13 @@ tags:
 """
 
 SIGMA_ISN_COVERT = """title: TCP ISN Covert Channel — Low-Entropy Sequence Numbers
-id: netwatch-T1205-isn-covert-channel
+id: shrike-T1205-isn-covert-channel
 status: experimental
 description: >
   TCP Initial Sequence Numbers show low LSB entropy, inconsistent with
   the pseudo-random ISN generation required by RFC 6528. May indicate
   data encoded in TCP SYN sequence numbers.
-author: Netwatch / fevra.dev
+author: Shrike / fevra.dev
 date: 2026/03/29
 level: medium
 tags:

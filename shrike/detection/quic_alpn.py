@@ -90,13 +90,13 @@ SUSPICIOUS_ALPNS: dict[str, tuple[str, str, str]] = {
 }
 
 SIGMA_SMB_QUIC = """title: SMB-over-QUIC — Lateral Movement on UDP/443
-id: netwatch-T1021.002-smb-over-quic
+id: shrike-T1021.002-smb-over-quic
 status: experimental
 description: >
   QUIC Initial packet with ALPN='smb' from an unexpected source.
   SMB-over-QUIC is a Windows Server 2022+ feature that allows SMB
   transport over UDP port 443, bypassing TCP/445 firewall rules.
-author: Netwatch / fevra.dev
+author: Shrike / fevra.dev
 date: 2026/03/29
 logsource:
   category: network
@@ -114,13 +114,13 @@ tags:
 """
 
 SIGMA_UNKNOWN_ALPN = """title: Unknown QUIC ALPN — Possible Custom C2 Transport
-id: netwatch-T1095-unknown-quic-alpn
+id: shrike-T1095-unknown-quic-alpn
 status: experimental
 description: >
   QUIC connection with an ALPN value not in the known legitimate set.
   C2 frameworks using QUIC as a transport often forget to set h3 as
   the ALPN or use a custom value that fingerprints the implementation.
-author: Netwatch / fevra.dev
+author: Shrike / fevra.dev
 date: 2026/03/29
 logsource:
   category: network

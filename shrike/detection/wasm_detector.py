@@ -528,7 +528,7 @@ class WASMDetector:
     Three-layer WebAssembly malware detector for network forensics.
 
     Integrates delivery context scoring with post-load behavior correlation.
-    Designed to work with existing Netwatch flow pipeline.
+    Designed to work with existing Shrike flow pipeline.
 
     Key design principle:
         All detection is based on NETWORK-OBSERVABLE signals — delivery URL,
@@ -676,7 +676,7 @@ class WASMDetector:
         """
         Register a WebSocket session opening for post-load correlation.
 
-        Call this when Netwatch detects an HTTP Upgrade: websocket.
+        Call this when Shrike detects an HTTP Upgrade: websocket.
         """
         ts = timestamp or time.time()
         if not _is_private_ip(dst_ip):
@@ -921,7 +921,7 @@ def scan_pcap_for_wasm(
       - Subsequent mining pool connections from same IP
       - WebSocket C2 loader patterns
 
-    Requires Scapy (existing Netwatch dependency).
+    Requires Scapy (existing Shrike dependency).
     """
     try:
         from scapy.all import rdpcap, TCP, IP  # type: ignore

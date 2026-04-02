@@ -22,9 +22,9 @@ Output: data/cve_signatures.json — compiled network signature database
 
 Usage:
     # CLI
-    python -m netwatch.cve.sync --all
-    python -m netwatch.cve.sync --kev-only
-    python -m netwatch.cve.sync --year 2026
+    python -m shrike.cve.sync --all
+    python -m shrike.cve.sync --kev-only
+    python -m shrike.cve.sync --year 2026
 
     # Programmatic
     from shrike.cve.sync import CVESync
@@ -285,7 +285,7 @@ class SignatureCompiler:
                 "description": "Java serialization magic bytes in HTTP POST body",
                 "suricata":    (
                     f'alert http any any -> any any '
-                    f'(msg:"Netwatch {cve_id} Java Deser"; '
+                    f'(msg:"Shrike {cve_id} Java Deser"; '
                     f'content:"|ac ed 00 05|"; '
                     f'classtype:web-application-attack; sid:9{hash(cve_id) % 900000:06d};)'
                 ),
@@ -309,7 +309,7 @@ class SignatureCompiler:
                 "description": "Telnet NEW-ENVIRON option (auth bypass vector)",
                 "suricata":    (
                     f'alert tcp any any -> any 23 '
-                    f'(msg:"Netwatch {cve_id} Telnet Auth Bypass"; '
+                    f'(msg:"Shrike {cve_id} Telnet Auth Bypass"; '
                     f'content:"|ff fa 27|"; content:"-f root"; '
                     f'classtype:attempted-admin; sid:9{hash(cve_id+"t") % 900000:06d};)'
                 ),
@@ -813,7 +813,7 @@ class OpenCVEWebhook:
 
     def start(self) -> None:
         self._thread = threading.Thread(
-            target=self._serve, daemon=True, name="netwatch-opencve-webhook"
+            target=self._serve, daemon=True, name="shrike-opencve-webhook"
         )
         self._thread.start()
         log.info("OpenCVE webhook listener started on port %d", self._port)
@@ -891,7 +891,7 @@ class OpenCVEWebhook:
 if __name__ == "__main__":
     import argparse
 
-    parser = argparse.ArgumentParser(description="Netwatch CVE Sync")
+    parser = argparse.ArgumentParser(description="Shrike CVE Sync")
     parser.add_argument("--all",      action="store_true", help="Full sync")
     parser.add_argument("--kev-only", action="store_true", help="KEV only")
     parser.add_argument("--year",     type=int,            help="Sync specific year")

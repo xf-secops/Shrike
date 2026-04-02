@@ -106,13 +106,13 @@ DNP3_HIGH_VALUE_GROUPS: set[int] = {20, 21, 22, 23, 30, 32}  # Counters/Analogs
 
 # Sigma rules
 SIGMA_MODBUS_SWEEP = """title: Modbus Unit ID Sweep — ICS Device Reconnaissance
-id: netwatch-T0846-modbus-sweep
+id: shrike-T0846-modbus-sweep
 status: experimental
 description: >
   Sequential Modbus requests to multiple unit IDs from a single source.
   Indicates automated ICS topology discovery — a precursor to targeted
   unauthorized command injection.
-author: Netwatch / fevra.dev
+author: Shrike / fevra.dev
 date: 2026/03/29
 logsource:
   category: network
@@ -128,13 +128,13 @@ tags:
 """
 
 SIGMA_MODBUS_WRITE = """title: Unauthorized Modbus Write from Non-HMI Host
-id: netwatch-T0855-modbus-write
+id: shrike-T0855-modbus-write
 status: experimental
 description: >
   Modbus write function code from a source not in the authorized HMI list.
   In normal OT environments, only engineering workstations and HMI systems
   should send write commands to PLCs.
-author: Netwatch / fevra.dev
+author: Shrike / fevra.dev
 date: 2026/03/29
 logsource:
   category: network
@@ -153,13 +153,13 @@ tags:
 """
 
 SIGMA_DNP3_CONTROL = """title: DNP3 Direct Operate Command from Non-Authorized Source
-id: netwatch-T0813-dnp3-control
+id: shrike-T0813-dnp3-control
 status: experimental
 description: >
   DNP3 application function code Direct Operate (FC=5) or OPERATE (FC=4)
   with Object Group 12 (Binary Output) or 41 (Analog Output) from a source
   not in the authorized RTU/HMI list.
-author: Netwatch / fevra.dev
+author: Shrike / fevra.dev
 date: 2026/03/29
 logsource:
   category: network

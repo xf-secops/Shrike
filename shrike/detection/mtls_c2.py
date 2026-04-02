@@ -94,14 +94,14 @@ EXT_SUPPORTED_VERSIONS  = 0x002B
 
 # Sigma rule
 SIGMA_MTLS_C2 = """title: mTLS C2 Implant — Client Certificate Fingerprinting
-id: netwatch-T1573.002-mtls-c2-sliver
+id: shrike-T1573.002-mtls-c2-sliver
 status: experimental
 description: >
   Detects Sliver C2 and custom implants using mutual TLS.
   Client certificate with hex/UUID Common Name and no Subject Alternative Names
   indicates a machine-generated implant certificate rather than a human user cert.
   Cross-reference: Sliver CA certificates are never submitted to CT logs.
-author: Netwatch / fevra.dev
+author: Shrike / fevra.dev
 date: 2026/03/29
 logsource:
   category: network

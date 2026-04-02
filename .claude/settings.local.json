@@ -1,0 +1,19 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git add:*)",
+      "Bash(git commit -m ':*)",
+      "Bash(python3 -c \"import scapy; print\\('scapy ok'\\)\")",
+      "Bash(python3 -c \"import dpkt; print\\('dpkt ok'\\)\")",
+      "Bash(pip3 install:*)",
+      "Bash(pip3 --version)",
+      "Bash(/usr/local/bin/pip3 install:*)",
+      "Bash(python3:*)",
+      "Bash(git commit:*)",
+      "Bash(find shrike/ -name \"*.py\" -not -name \"__init__.py\" -exec sed -i '' 's/from netwatch\\\\./from shrike./g' {} +)",
+      "Bash(find shrike/ -name \"*.py\" -not -name \"__init__.py\" -exec sed -i '' 's/import netwatch\\\\./import shrike./g' {} +)",
+      "Bash(find shrike/ -name \"*.py\" -not -name \"__init__.py\" -exec sed -i '' 's/getLogger\\(\"netwatch\\\\./getLogger\\(\"shrike./g' {} +)",
+      "Bash(find shrike/ -name \"*.py\" -not -name \"__init__.py\" -exec sed -i '' 's|netwatch/|shrike/|g' {} +)"
+    ]
+  }
+}

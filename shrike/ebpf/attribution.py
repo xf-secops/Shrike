@@ -156,7 +156,7 @@ TRACEPOINT_PROBE(syscalls, sys_enter_bpf) {
 TRACEPOINT_PROBE(syscalls, sys_enter_prctl) {
     if (args->option != 15) return 0;  /* PR_SET_NAME = 15 */
     /* Emit comm change event — logged as evasion indicator */
-    bpf_trace_printk("NETWATCH_PRCTL_SPOOF pid=%d\\n",
+    bpf_trace_printk("SHRIKE_PRCTL_SPOOF pid=%d\\n",
                      (u32)(bpf_get_current_pid_tgid() >> 32));
     return 0;
 }
@@ -284,7 +284,7 @@ class EBPFAttributor:
         self._assert_btf()
         self._load_bpf()
         self._thread = threading.Thread(
-            target=self._poll_loop, daemon=True, name="netwatch-ebpf"
+            target=self._poll_loop, daemon=True, name="shrike-ebpf"
         )
         self._thread.start()
         log.info("eBPF attributor started on interface %s", self.iface)
@@ -547,7 +547,7 @@ class EBPFAttributor:
         if os.geteuid() != 0:
             raise PermissionError(
                 "eBPF attribution requires root or CAP_BPF + CAP_NET_ADMIN.\n"
-                "Run: sudo netwatch capture --ebpf -i eth0"
+                "Run: sudo shrike capture --ebpf -i eth0"
             )
 
     @staticmethod

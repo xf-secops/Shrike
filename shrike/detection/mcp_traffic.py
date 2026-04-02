@@ -381,7 +381,7 @@ class MCPAnalyzer:
     Processes HTTP requests and responses (including SSE streams)
     to detect MCP protocol abuse, dangerous tool calls, and exfil chains.
 
-    One instance per Netwatch analysis session.
+    One instance per Shrike analysis session.
     Call analyze_request() for each HTTP request and
     analyze_response() for each HTTP response.
 

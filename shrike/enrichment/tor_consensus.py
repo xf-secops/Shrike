@@ -414,7 +414,7 @@ class TorConsensus:
             target=self._bg_loop,
             args=(interval_s,),
             daemon=True,
-            name="netwatch-tor-refresh"
+            name="shrike-tor-refresh"
         )
         self._bg_thread.start()
         log.info("Tor consensus background refresh started (interval=%ds)", interval_s)

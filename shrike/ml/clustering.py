@@ -12,7 +12,7 @@ with Noise). Unlike k-means, HDBSCAN:
     - Labels noise points as cluster -1 (outliers — most interesting)
     - Works well on high-dimensional, irregularly shaped flow data
 
-Primary use cases in Netwatch:
+Primary use cases in Shrike:
     1. Cluster flows to identify C2 families in unlabeled PCAP
        (all Cobalt Strike beacons cluster together despite different IPs)
     2. Identify "noise" flows — connections that don't fit any cluster

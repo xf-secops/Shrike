@@ -470,7 +470,7 @@ class CertstreamMonitor:
     def start(self) -> None:
         """Start background thread subscribing to Certstream."""
         self._thread = threading.Thread(
-            target=self._run, daemon=True, name="netwatch-certstream"
+            target=self._run, daemon=True, name="shrike-certstream"
         )
         self._thread.start()
         log.info("Certstream monitor started")

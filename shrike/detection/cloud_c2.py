@@ -141,14 +141,14 @@ CLOUD_PROFILES: list[dict] = [
 
 # Sigma rule template
 SIGMA_CLOUD_C2 = """title: Cloud API C2 — Living-off-Trusted-Cloud
-id: netwatch-T1102.002-cloud-api-c2
+id: shrike-T1102.002-cloud-api-c2
 status: experimental
 description: >
   Cloud service API (Microsoft Graph, GitHub, Slack, Discord) accessed
   from an unexpected process or with a non-browser User-Agent.
   APT29, HAFNIUM, and numerous criminal groups use legitimate cloud
   services as C2 channels to bypass network-layer filtering.
-author: Netwatch / fevra.dev
+author: Shrike / fevra.dev
 date: 2026/03/29
 logsource:
   category: network

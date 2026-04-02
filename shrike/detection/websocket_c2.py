@@ -75,7 +75,7 @@ WS_OP_PONG         = 0xA
 
 # Sigma rule
 SIGMA_WEBSOCKET_C2 = """title: WebSocket C2 Channel — Binary-Only Non-Browser Session
-id: netwatch-T1071.001-websocket-c2
+id: shrike-T1071.001-websocket-c2
 status: experimental
 description: >
   Detects WebSocket-based C2 channels via behavioral analysis.
@@ -83,7 +83,7 @@ description: >
   and machine-regular PING intervals collectively indicate C2 use.
   Used by Mythic WebSocket transport, BeyondTrust CVE-2026-1731,
   and custom implants.
-author: Netwatch / fevra.dev
+author: Shrike / fevra.dev
 date: 2026/03/29
 logsource:
   category: network
@@ -326,7 +326,7 @@ class WebSocketC2Detector:
     """
     Stateful WebSocket C2 detector.
 
-    One instance per Netwatch analysis session.
+    One instance per Shrike analysis session.
     Tracks WebSocket sessions keyed by (src_ip, dst_ip, dst_port).
 
     Usage:

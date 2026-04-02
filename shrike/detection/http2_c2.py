@@ -400,7 +400,7 @@ class HTTP2Analyzer:
     """
     Stateful HTTP/2 stream-level C2 detector.
 
-    One instance per Netwatch analysis session.
+    One instance per Shrike analysis session.
     Call process_data() for each reassembled TCP segment.
     Connection state is keyed by (src_ip, dst_ip, dport, sport).
 
@@ -884,7 +884,7 @@ def scan_pcap_for_http2(
     """
     Scan a PCAP file for HTTP/2 C2 indicators.
 
-    Requires Scapy (already a Netwatch dependency).
+    Requires Scapy (already a Shrike dependency).
     Reassembles TCP streams and processes each segment.
 
     Returns a list of all H2Finding objects across the PCAP.

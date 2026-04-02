@@ -4,7 +4,7 @@ shrike/reporting/sarif_reporter.py
 SARIF 2.1.0 Output Reporter.
 
 Generates Static Analysis Results Interchange Format (SARIF) output
-from Netwatch findings. SARIF is the standard format for security
+from Shrike findings. SARIF is the standard format for security
 tool output — supported by GitHub Advanced Security, Azure DevOps,
 VS Code, and most CI/CD security scanning pipelines.
 
@@ -12,7 +12,7 @@ Specification: https://docs.oasis-open.org/sarif/sarif/v2.1.0/
 
 SARIF structure:
     Run
-    ├── Tool (netwatch driver + rules)
+    ├── Tool (shrike driver + rules)
     ├── Results[] (one per Finding)
     │   ├── ruleId (MITRE technique or NW-XXX)
     │   ├── level (error/warning/note)
@@ -115,7 +115,7 @@ class SARIFRule:
 
 class SARIFReporter:
     """
-    Generates SARIF 2.1.0 output from Netwatch findings.
+    Generates SARIF 2.1.0 output from Shrike findings.
 
     SARIF is the standard format for integrating security tool output
     into developer workflows:
@@ -125,7 +125,7 @@ class SARIFReporter:
         - DefectDojo / ThreadFix
         - Most SIEM SOAR platforms
 
-    Each Netwatch finding maps to one SARIF Result with:
+    Each Shrike finding maps to one SARIF Result with:
         - ruleId:    MITRE technique ID (e.g. "T1071.001")
         - level:     error (CRITICAL/HIGH) | warning (MEDIUM) | note (LOW)
         - rank:      0–100 severity score
@@ -136,9 +136,9 @@ class SARIFReporter:
 
     SARIF_VERSION  = "2.1.0"
     SCHEMA_URL     = "https://json.schemastore.org/sarif-2.1.0.json"
-    TOOL_NAME      = "netwatch"
+    TOOL_NAME      = "shrike"
     TOOL_ORG       = "fevra-dev"
-    TOOL_INFO_URI  = "https://github.com/fevra-dev/netwatch"
+    TOOL_INFO_URI  = "https://github.com/fevra-dev/shrike"
 
     def __init__(
         self,
@@ -173,7 +173,7 @@ class SARIFReporter:
                     "results": results,
                     "automationDetails": {
                         "id": f"shrike/{datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')}",
-                        "description": {"text": "Netwatch network forensics analysis"},
+                        "description": {"text": "Shrike network forensics analysis"},
                     },
                     "invocations": [
                         {
@@ -256,7 +256,7 @@ class SARIFReporter:
                 short_desc=name,
                 full_desc=(
                     f"MITRE ATT&CK technique {tech}: {name}. "
-                    f"Detected by Netwatch network forensics analysis."
+                    f"Detected by Shrike network forensics analysis."
                 ),
                 help_uri=(
                     f"https://attack.mitre.org/techniques/"
@@ -309,15 +309,15 @@ class SARIFReporter:
 
             # Full evidence in properties
             "properties": {
-                "netwatch.finding_id":  finding.get("id", ""),
-                "netwatch.severity":    sv_label,
-                "netwatch.tactic":      finding.get("tactic", ""),
-                "netwatch.technique":   tech,
-                "netwatch.src_ip":      finding.get("src", ""),
-                "netwatch.dst_ip":      finding.get("dst", ""),
-                "netwatch.geo":         finding.get("geo", ""),
-                "netwatch.process":     finding.get("proc", ""),
-                "netwatch.evidence":    ev_dict,
+                "shrike.finding_id":  finding.get("id", ""),
+                "shrike.severity":    sv_label,
+                "shrike.tactic":      finding.get("tactic", ""),
+                "shrike.technique":   tech,
+                "shrike.src_ip":      finding.get("src", ""),
+                "shrike.dst_ip":      finding.get("dst", ""),
+                "shrike.geo":         finding.get("geo", ""),
+                "shrike.process":     finding.get("proc", ""),
+                "shrike.evidence":    ev_dict,
                 "mitre.attack.url": (
                     f"https://attack.mitre.org/techniques/"
                     f"{tech.replace('.', '/')}"
@@ -376,7 +376,7 @@ class SARIFReporter:
             {
                 "location": {
                     "uri":         Path(self.pcap_path).name,
-                    "description": {"text": "PCAP file analyzed by Netwatch"},
+                    "description": {"text": "PCAP file analyzed by Shrike"},
                 },
                 "mimeType": "application/vnd.tcpdump.pcap",
                 "roles":    ["analysisTarget"],
@@ -399,10 +399,10 @@ def findings_to_sarif(
     One-call helper: convert findings list to a SARIF file.
 
     Args:
-        findings:    list of Netwatch finding dicts
+        findings:    list of Shrike finding dicts
         output_path: where to write the .sarif file
         pcap_path:   source PCAP filename (for artifact reference)
-        tool_version: Netwatch version string
+        tool_version: Shrike version string
 
     Returns:
         Path to the written SARIF file.
@@ -410,10 +410,10 @@ def findings_to_sarif(
     Example:
         path = findings_to_sarif(
             findings=all_findings,
-            output_path="results/netwatch.sarif",
+            output_path="results/shrike.sarif",
             pcap_path="corp-2026-03-15.pcap",
         )
-        # Upload to GitHub: gh code-scanning upload-results --sarif results/netwatch.sarif
+        # Upload to GitHub: gh code-scanning upload-results --sarif results/shrike.sarif
     """
     reporter = SARIFReporter(pcap_path=pcap_path, tool_version=tool_version)
     return reporter.generate_and_write(findings, output_path)

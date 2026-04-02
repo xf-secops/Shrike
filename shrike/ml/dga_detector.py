@@ -17,7 +17,7 @@ LLM-DGA insight:
     = LLM-DGA. Classic DGA: (high entropy) AND (very high perplexity) AND (invalid morphology).
 
 Training:
-    python -m netwatch.ml.dga_detector train --corpus data/alexa_top1m.txt
+    python -m shrike.ml.dga_detector train --corpus data/alexa_top1m.txt
     Builds data/ngram_lm_3.pkl (character trigram model, ~8MB)
 
 Usage:
@@ -299,7 +299,7 @@ class DGADetector:
         # No model — fall back to entropy + morphology only
         log.warning(
             "N-gram model not found at %s.\n"
-            "Run: python -m netwatch.ml.dga_detector train\n"
+            "Run: python -m shrike.ml.dga_detector train\n"
             "LLM-DGA detection will be unavailable until model is trained.",
             self._model_path,
         )
@@ -437,7 +437,7 @@ if __name__ == "__main__":
     import sys
     import argparse
 
-    parser = argparse.ArgumentParser(description="Netwatch DGA Detector")
+    parser = argparse.ArgumentParser(description="Shrike DGA Detector")
     sub = parser.add_subparsers(dest="cmd")
 
     t = sub.add_parser("train", help="Train n-gram LM on Alexa corpus")

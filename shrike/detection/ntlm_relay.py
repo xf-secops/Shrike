@@ -76,14 +76,14 @@ RELAY_WINDOW_MS  = 150.0   # ms — ntlmrelayx relays in <10ms, but allow 150ms 
 
 # Sigma rules
 SIGMA_NTLM_RELAY = """title: NTLM Relay Attack — Dual Session Detection
-id: netwatch-T1557.001-ntlm-relay
+id: shrike-T1557.001-ntlm-relay
 status: experimental
 description: >
   Detects NTLM relay attacks by identifying a host that both receives NTLM
   authentication (as a server) and immediately initiates NTLM authentication
   (as a client) to a different target within 150ms. This bidirectional auth
   within the relay window is the NTLMRelayx/Responder signature.
-author: Netwatch / fevra.dev
+author: Shrike / fevra.dev
 date: 2026/03/29
 logsource:
   category: network
@@ -100,13 +100,13 @@ tags:
 """
 
 SIGMA_LLMNR_POISON = """title: LLMNR Poisoning — Unexpected Response Source
-id: netwatch-T1557.001-llmnr-poisoning
+id: shrike-T1557.001-llmnr-poisoning
 status: experimental
 description: >
   LLMNR response from a host that was not the intended target.
   Responder and Inveigh respond to all LLMNR queries to capture
   NTLMv2 hashes from Windows hosts.
-author: Netwatch / fevra.dev
+author: Shrike / fevra.dev
 date: 2026/03/29
 logsource:
   category: network
