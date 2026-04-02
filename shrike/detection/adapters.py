@@ -25,7 +25,9 @@ class PortScanDetector(BaseDetector):
     def analyze_flow(self, flow: FlowRecord) -> list[Finding]:
         if flow.protocol != "TCP":
             return []
+        # Track both directions since flow builder canonicalizes src/dst
         self._connections.setdefault(flow.src_ip, set()).add(flow.dst_port)
+        self._connections.setdefault(flow.dst_ip, set()).add(flow.src_port)
         return []
 
     def finalize(self) -> list[Finding]:
